@@ -14,6 +14,7 @@ import { BalanceCard } from './BalanceCard';
 import { ExpenseRow } from './ExpenseRow';
 import { GroupStrip } from './GroupStrip';
 import { NewGroup } from './NewGroup';
+import { NotificationPrompt } from './Notifications';
 import { PeopleCard } from './PeopleCard';
 import { RepeatingCard } from './RepeatingCard';
 import { Scale } from './Scale';
@@ -55,6 +56,7 @@ export function Home({ groups, user, signedIn }: { groups: Group[]; user: User; 
           <AccountMenu user={user} signedIn={signedIn} />
         </div>
       </header>
+      {signedIn && <NotificationPrompt groups={groups} userId={user.id} />}
 
       {latest ? (
         // On wide screens these are two columns. On phones the wrappers vanish and `order` sorts the cards.

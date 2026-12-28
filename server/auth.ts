@@ -7,7 +7,7 @@ import * as schema from '../db/schema.ts';
 const DAY = 24 * 60 * 60;
 
 /** Vercel tells the app its own address, so only other hosts need BETTER_AUTH_URL. */
-function siteUrl(): string {
+export function siteUrl(): string {
   const { BETTER_AUTH_URL, VERCEL_PROJECT_PRODUCTION_URL } = process.env;
   if (BETTER_AUTH_URL) return BETTER_AUTH_URL;
   return VERCEL_PROJECT_PRODUCTION_URL ? `https://${VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:4360';

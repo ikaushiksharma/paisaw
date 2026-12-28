@@ -115,6 +115,19 @@ Splitwise, and everyone agrees with the final numbers.
   are all added, once each.
 - Only the newest copy repeats. Editing it changes the ones after it, and deleting it stops the series.
 
+### Notifications
+
+- When someone adds, edits, deletes or restores an expense, records a payment or writes a comment, everyone else
+  in the group is told, even with the app closed. It says what changed and what the reader owes or gets back.
+- The person who did it is not told. Renaming a group and other settings are quiet.
+- An expense that repeats is announced when it is added, which is the next time anyone opens the app.
+- More than five changes at once, such as an import, become one notification.
+- Something added offline is announced when it syncs.
+- Each person turns them on, on each device: from a line on the home screen, which can be put away, or from the
+  account menu. Signing out turns them off for that device.
+- Tapping one opens the expense.
+- They are sent once. If the push service fails, that one is lost, and the app still has the change.
+
 ### Paying by UPI
 
 - Everyone can save their own UPI ID, used in all their groups. Until a friend joins, anyone in the group
@@ -156,12 +169,12 @@ Splitwise, and everyone agrees with the final numbers.
 
 ## 3. Not in this version
 
-| Left out                                | Reason                                              |
-| --------------------------------------- | --------------------------------------------------- |
-| Android and iOS apps                    | Installs from the browser instead, as decided       |
-| Expenses outside a group                | Make a two-person group                             |
-| Adding people by email                  | A name is enough, and the invite link does the rest |
-| Notifications, bank import, admin roles | Not needed among friends                            |
+| Left out                 | Reason                                              |
+| ------------------------ | --------------------------------------------------- |
+| Android and iOS apps     | Installs from the browser instead, as decided       |
+| Expenses outside a group | Make a two-person group                             |
+| Adding people by email   | A name is enough, and the invite link does the rest |
+| Bank import, admin roles | Not needed among friends                            |
 
 ## 4. Rules for money
 

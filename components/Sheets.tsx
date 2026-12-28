@@ -2,7 +2,7 @@
 
 import { type ReactNode, useState } from 'react';
 import { closeSheet } from '@/client/navigate';
-import { discard, useStore } from '@/client/store';
+import { discard, mayArrive, useStore } from '@/client/store';
 import { draftFromExpense, draftFromRefused } from '@/lib/draft';
 import { groupsInUse } from '@/lib/overview';
 import { findMe } from '@/lib/people';
@@ -40,7 +40,8 @@ export function Sheets({ sheet, ...props }: Props) {
 }
 
 function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>): Content {
-  const { pending } = useStore();
+  const store = useStore();
+  const { pending } = store;
   const [name, first, second] = sheet.split('.');
 
   if (name === 'new-group')
@@ -123,6 +124,9 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
         body: <ExpenseDetails group={group} userId={user.id} expense={expense} />,
       };
     }
+  }
+  if (mayArrive(store)) {
+    return { title: 'Loading', body: <p className="py-14 text-center text-quiet">Getting the latest…</p> };
   }
   return {
     title: 'Not found',

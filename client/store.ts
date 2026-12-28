@@ -20,6 +20,8 @@ type State = {
   syncError: string | null;
   /** The server has confirmed who this is, so changes can be sent. */
   signedIn: boolean;
+  /** The server has answered since the app opened, so what isn't here doesn't exist. */
+  upToDate: boolean;
 };
 
 const EMPTY: State = {
@@ -28,6 +30,7 @@ const EMPTY: State = {
   pending: [],
   syncError: null,
   signedIn: false,
+  upToDate: false,
 };
 const MAX_OPS_PER_SYNC = 100;
 
@@ -47,6 +50,10 @@ function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+/** Something isn't here, but may be about to arrive: a notification opens expenses this device hasn't seen. */
+export const mayArrive = ({ upToDate, syncError }: State): boolean =>
+  !upToDate && !syncError && navigator.onLine;
 
 export function useStore(): State {
   return useSyncExternalStore(
@@ -222,6 +229,7 @@ async function syncOnce(): Promise<void> {
     await refresh();
     otherTabs?.postMessage('changed');
   }
+  if (!state.upToDate) setState({ upToDate: true });
   if (waiting.length > sending.length) again = true;
 }
 

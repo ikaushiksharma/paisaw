@@ -15,10 +15,10 @@ export function explain(error: unknown): string {
 }
 
 /** The login is in a cookie, which the browser sends along by itself. */
-export async function callApi<Result>(path: string, body?: unknown): Promise<Result> {
+export async function callApi<Result>(path: string, body?: unknown, method = 'POST'): Promise<Result> {
   const response = await fetch(path, {
     ...(body !== undefined && {
-      method: 'POST',
+      method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     }),

@@ -1,4 +1,5 @@
-// Keeps the app's own files, so it opens with no internet. Expenses are kept in IndexedDB instead.
+// Keeps the app's own files, so it opens with no internet. Expenses are kept in IndexedDB instead. It also
+// shows notifications, even when the app is closed.
 const CACHE = 'paisaw-1';
 const PAGES = ['/app', '/join'];
 const MAX_FILES = 200;
@@ -71,4 +72,30 @@ async function page(event, path) {
   if (!saved) return fresh;
   const late = new Promise((resolve) => setTimeout(resolve, PAGE_WAIT_MS, saved));
   return Promise.race([fresh.catch(() => saved), late]);
+}
+
+// What is in it comes from lib/notices.ts.
+self.addEventListener('push', (event) => {
+  const { title, body, url, tag } = event.data.json();
+  const options = { body, tag, icon: '/icon-192.png', badge: '/badge.png', data: { url } };
+  event.waitUntil(Promise.all([self.registration.showNotification(title, options), tellPages()]));
+});
+
+/** Open pages fetch the change at once, instead of at their next turn. */
+async function tellPages() {
+  for (const client of await self.clients.matchAll({ type: 'window' })) client.postMessage('changed');
+}
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(open(event.notification.data.url));
+});
+
+/** In the app if it is open already. */
+async function open(url) {
+  const windows = await self.clients.matchAll({ type: 'window' });
+  const app = windows.find((client) => new URL(client.url).pathname === '/app');
+  if (!app) return self.clients.openWindow(url);
+  await app.focus();
+  return app.navigate(url);
 }

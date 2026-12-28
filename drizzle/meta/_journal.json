@@ -36,6 +36,13 @@
       "when": 1798417603083,
       "tag": "0004_archive_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798463360659,
+      "tag": "0005_push_subscriptions",
+      "breakpoints": true
     }
   ]
 }

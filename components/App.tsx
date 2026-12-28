@@ -3,7 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { goHome } from '@/client/navigate';
-import { sync, useStore } from '@/client/store';
+import { mayArrive, sync, useStore } from '@/client/store';
 import { APP_NAME } from '@/lib/brand';
 import { GroupView } from './GroupView';
 import { Home } from './Home';
@@ -15,7 +15,8 @@ import { useSession } from './useSession';
 
 export function App() {
   const { signedIn } = useSession();
-  const { user, groups, syncError } = useStore();
+  const store = useStore();
+  const { user, groups, syncError } = store;
   const params = useSearchParams();
   const groupId = params.get('g');
   const group = groups?.find((item) => item.id === groupId);
@@ -40,7 +41,8 @@ export function App() {
       <Sidebar groups={groups} user={user} signedIn={signedIn} currentId={groupId} />
       <div className="min-w-0">
         <SyncBar />
-        {groupId && !group && (
+        {groupId && !group && mayArrive(store) && <Loading />}
+        {groupId && !group && !mayArrive(store) && (
           <Empty
             title="This group isn’t here"
             text="It may have been deleted, or you may have left it."

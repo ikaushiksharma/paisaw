@@ -216,8 +216,8 @@ const daysOf = (group: Group) =>
 test('a repeating expense is added on each due date, once, and only the newest repeats', async () => {
   await raviJoins();
   assert.deepEqual(await send(asha, rent('2099-01-31')), [null]);
-  await Promise.all([addDueExpenses(db, asha, '2099-03-31'), addDueExpenses(db, ravi, '2099-03-31')]);
-  await addDueExpenses(db, asha, '2099-03-31');
+  await Promise.all([addDueExpenses(db, asha, [], '2099-03-31'), addDueExpenses(db, ravi, [], '2099-03-31')]);
+  await addDueExpenses(db, asha, [], '2099-03-31');
   const group = await read(asha);
   assert.deepEqual(daysOf(group), ['2099-01-31', '2099-02-28', '2099-03-31 repeats']);
   assert.equal(netBalances(group).get(ashaId), 1500);
@@ -227,7 +227,7 @@ test('an edit made offline before the next copy arrived can’t start a second s
   await raviJoins();
   const expenseId = crypto.randomUUID();
   await send(asha, rent('2099-01-01', expenseId));
-  await addDueExpenses(db, asha, '2099-02-01');
+  await addDueExpenses(db, asha, [], '2099-02-01');
   const [error] = await send(ravi, rent('2099-01-01', expenseId, 1));
   assert.match(error ?? '', /changed this expense first/);
 });
@@ -236,7 +236,7 @@ test('deleting the newest copy stops the series', async () => {
   const expenseId = crypto.randomUUID();
   await send(asha, rent('2099-01-01', expenseId));
   await send(asha, op({ type: 'expense.delete', groupId, expenseId, baseRev: 1 }));
-  await addDueExpenses(db, asha, '2099-06-01');
+  await addDueExpenses(db, asha, [], '2099-06-01');
   assert.equal((await read(asha)).expenses.length, 1);
 });
 

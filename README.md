@@ -39,6 +39,19 @@ live app unless you give them another `DATABASE_URL`.
 3. Copy its ID and secret into the variables above.
 4. Under **Audience**, press **Publish app**, so that anyone you invite can sign in.
 
+### Notifications
+
+1. Run `npx web-push generate-vapid-keys` once.
+2. In Vercel, add the public key as `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and the private key as `VAPID_PRIVATE_KEY`,
+   then redeploy. The public one is built into the app, so it does nothing until then.
+
+Keep the same pair. With a new one, each device gets nothing until the app is opened on it again. Everyone turns
+notifications on for themselves, on each device. On an iPhone the app has to be on the Home Screen first. They
+are off in development, like offline mode.
+
+They need no scheduled job or queue, so Vercel's free plan is enough: the sync that saves a change also sends
+them, after it has answered (`server/push.ts`).
+
 ### Coming from the Clerk version
 
 People from before have no email in the database, so Google can't tell who they are. `npm run link-login` lists
@@ -53,7 +66,7 @@ stopped. Their groups are there after the next login.
 | `client/`      | This device's copy of the data, the queue of unsent changes, and syncing |
 | `server/`      | Applies changes to the database with the same rules as the browser       |
 | `components/`  | Screens and forms. The homepage is in `landing/`                         |
-| `public/sw.js` | Keeps the app's files for offline use                                    |
+| `public/sw.js` | Keeps the app's files for offline use, and shows notifications           |
 
 ## Made with
 

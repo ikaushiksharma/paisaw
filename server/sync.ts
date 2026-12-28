@@ -4,6 +4,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import type { Db } from '../db/client.ts';
 import { appliedOps, groups, members } from '../db/schema.ts';
 import { applyOp } from '../lib/apply.ts';
+import { type Notice, noticesFor } from '../lib/notices.ts';
 import { type Op, type OpResult, opSchema, type SyncResponse } from '../lib/ops.ts';
 import { RuleError } from '../lib/split.ts';
 import type { Group, User } from '../lib/types.ts';
@@ -18,14 +19,15 @@ type Request = { ops: unknown[]; known: Record<string, number> };
 
 /**
  * Applies the browser's waiting changes, then returns the groups that differ from its copy. Changes that
- * were already saved are skipped, so it is safe to run again.
+ * were already saved are skipped, so it is safe to run again. What the others in a group should hear about is
+ * added to `notices` as soon as it is saved, so it isn't lost if something after it fails.
  */
-export const sync = (db: Db, user: User, request: Request): Promise<SyncResponse> =>
-  retryIfDropped(() => syncOnce(db, user, request));
+export const sync = (db: Db, user: User, request: Request, notices: Notice[] = []): Promise<SyncResponse> =>
+  retryIfDropped(() => syncOnce(db, user, request, notices));
 
-async function syncOnce(db: Db, user: User, request: Request): Promise<SyncResponse> {
-  const results = await runOps(db, user, request.ops);
-  await addDueExpenses(db, user);
+async function syncOnce(db: Db, user: User, request: Request, notices: Notice[]): Promise<SyncResponse> {
+  const results = await runOps(db, user, request.ops, notices);
+  await addDueExpenses(db, user, notices);
 
   const mine = await db
     .select({ id: groups.id, version: groups.version })
@@ -46,13 +48,14 @@ async function syncOnce(db: Db, user: User, request: Request): Promise<SyncRespo
 }
 
 type Batch = { groupId: string; ops: Op[] };
+type Saved = { results: OpResult[]; notices: Notice[] };
 
 /** Changes to one group that follow each other are saved together. An import is a single batch. */
-async function runOps(db: Db, user: User, raw: unknown[]): Promise<OpResult[]> {
+async function runOps(db: Db, user: User, raw: unknown[], notices: Notice[]): Promise<OpResult[]> {
   const results: OpResult[] = [];
   let batch: Batch | null = null;
   const finish = async () => {
-    if (batch) results.push(...(await runBatch(db, user, batch)));
+    if (batch) results.push(...(await runBatch(db, user, batch, notices)));
     batch = null;
   };
   for (const item of raw) {
@@ -70,9 +73,11 @@ async function runOps(db: Db, user: User, raw: unknown[]): Promise<OpResult[]> {
   return results;
 }
 
-async function runBatch(db: Db, user: User, batch: Batch): Promise<OpResult[]> {
+async function runBatch(db: Db, user: User, batch: Batch, notices: Notice[]): Promise<OpResult[]> {
   try {
-    return await db.transaction((tx) => saveBatch(tx, user, batch));
+    const saved = await db.transaction((tx) => saveBatch(tx, user, batch));
+    notices.push(...saved.notices);
+    return saved.results;
   } catch (error) {
     // Only when the data itself was refused is there no point in sending it again.
     if (!/^2[23]/.test(errorCode(error))) throw error;
@@ -81,7 +86,9 @@ async function runBatch(db: Db, user: User, batch: Batch): Promise<OpResult[]> {
     if (only && ops.length === 1) return [{ id: only.id, error: 'This change could not be saved.' }];
     // One of them is to blame. The others still count.
     const results: OpResult[] = [];
-    for (const op of ops) results.push(...(await runBatch(db, user, { groupId, ops: [op] })));
+    for (const op of ops) {
+      results.push(...(await runBatch(db, user, { groupId, ops: [op] }, notices)));
+    }
     return results;
   }
 }
@@ -90,14 +97,14 @@ async function runBatch(db: Db, user: User, batch: Batch): Promise<OpResult[]> {
  * Works out every change in memory and writes the outcome once. The number of trips to the database is the
  * same for one change as for a hundred, which matters when it is far away.
  */
-async function saveBatch(tx: Db, user: User, { groupId, ops }: Batch): Promise<OpResult[]> {
+async function saveBatch(tx: Db, user: User, { groupId, ops }: Batch): Promise<Saved> {
   const remembered = await tx
     .insert(appliedOps)
     .values(ops.map(({ id }) => ({ id })))
     .onConflictDoNothing()
     .returning({ id: appliedOps.id });
   const fresh = new Set(remembered.map(({ id }) => id));
-  if (fresh.size === 0) return ops.map(({ id }) => ({ id, error: null }));
+  if (fresh.size === 0) return { results: ops.map(({ id }) => ({ id, error: null })), notices: [] };
 
   // Locking the group makes changes to it happen one at a time.
   const [locked] = await tx
@@ -136,7 +143,7 @@ async function saveBatch(tx: Db, user: User, { groupId, ops }: Batch): Promise<O
   const refused = results.flatMap(({ id, error }) => (error ? [id] : []));
   if (refused.length > 0) await tx.delete(appliedOps).where(inArray(appliedOps.id, refused));
   if (after !== before || newInvite) await persist(tx, groupId, before, after, newInvite);
-  return results;
+  return { results, notices: after ? noticesFor(before, after, user.id) : [] };
 }
 
 /** The expenses the rules need to see: those being changed, or all of them for someone's balance. */

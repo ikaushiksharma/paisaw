@@ -2,45 +2,19 @@
 
 import { SendHorizontal, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
-import { categoryLabel } from '@/lib/categories';
-import { dayLabel } from '@/lib/dates';
-import { formatMoney } from '@/lib/money';
+import { changesText } from '@/lib/history';
 import { nameOf } from '@/lib/people';
-import type { Change, Expense, ExpenseEvent, Group } from '@/lib/types';
+import type { Expense, ExpenseEvent, Group } from '@/lib/types';
 import { Avatar } from './icons';
 import { fieldClass, IconButton, Problem } from './ui';
 import { useSave } from './useSave';
 
 const dateTime = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 
-const FIELD_NAMES: Record<Change['field'], string> = {
-  description: 'the name',
-  amount: 'the amount',
-  date: 'the date',
-  category: 'the category',
-  payers: 'who paid',
-  split: 'the split',
-  repeat: 'how it repeats',
-  note: 'the note',
-};
-
-function valueText(field: Change['field'], value: string | number, currency: string): string {
-  if (field === 'amount') return formatMoney(Number(value), currency);
-  if (field === 'date') return dayLabel(String(value));
-  return field === 'category' ? categoryLabel(String(value)) : `“${value}”`;
-}
-
-function changeText({ field, from, to }: Change, currency: string): string {
-  if (from === undefined || to === undefined) return FIELD_NAMES[field];
-  return `${FIELD_NAMES[field]} from ${valueText(field, from, currency)} to ${valueText(field, to, currency)}`;
-}
-
-const listFormat = new Intl.ListFormat('en-IN', { type: 'conjunction' });
-
 function eventText(event: ExpenseEvent, currency: string): string {
   if (event.kind === 'comment') return event.text;
   if (event.kind === 'edit') {
-    return `changed ${listFormat.format(event.changes.map((change) => changeText(change, currency)))}`;
+    return `changed ${changesText(event.changes, currency)}`;
   }
   return event.kind === 'delete' ? 'deleted this' : 'brought this back';
 }

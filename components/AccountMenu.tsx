@@ -6,9 +6,11 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { signOut } from '@/client/login';
 import { openSheet } from '@/client/navigate';
+import { turnOffPush } from '@/client/push';
 import { eraseLocal, useStore } from '@/client/store';
 import type { User } from '@/lib/types';
 import { Avatar } from './icons';
+import { NotificationSwitch } from './Notifications';
 import { Button, buttonClass } from './ui';
 
 type Props = { user: User; signedIn: boolean; showName?: boolean };
@@ -19,6 +21,8 @@ export function AccountMenu({ user, signedIn, showName = false }: Props) {
 
   const leave = async () => {
     setLeaving(true);
+    // Or the next person here would see this one's notifications. It needs the login, so it comes first.
+    await turnOffPush().catch(console.warn);
     try {
       await signOut();
     } catch {
@@ -58,6 +62,7 @@ export function AccountMenu({ user, signedIn, showName = false }: Props) {
                 <IndianRupee className="size-4" aria-hidden /> Your UPI ID
               </Popover.Close>
             )}
+            {signedIn && <NotificationSwitch userId={user.id} />}
             <Button
               look="quiet"
               className="w-full justify-start!"

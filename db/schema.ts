@@ -196,6 +196,19 @@ export const expenseEvents = pgTable(
   (table) => [index('expense_events_expense').on(table.expenseId)],
 );
 
+/** Where notifications go: one address for each browser that turned them on. */
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    endpoint: text('endpoint').primaryKey(),
+    userId: userId(),
+    /** The browser's own keys. Only it can read what is sent. */
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+  },
+  (table) => [index('push_subscriptions_user').on(table.userId)],
+);
+
 /** Changes already saved. A browser that never got the reply sends them again, and they are skipped. */
 export const appliedOps = pgTable('applied_ops', {
   id: uuid('id').primaryKey(),
