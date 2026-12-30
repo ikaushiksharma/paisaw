@@ -21,6 +21,7 @@ import { PictureForm } from './PictureForm';
 import { Refused } from './Refused';
 import { DeleteGroup, LeaveGroup } from './RemoveGroup';
 import { SettleForm } from './SettleForm';
+import { ShareSummary } from './ShareSummary';
 import { Sheet } from './Sheet';
 import { Empty } from './ui';
 import { UpiForm } from './UpiForm';
@@ -108,6 +109,7 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
         body: <GroupSettings group={group} groups={groups} me={me} userId={user.id} />,
       };
     }
+    if (name === 'summary') return { title: 'Share summary', body: <ShareSummary group={group} /> };
     if (name === 'import-into') {
       return { title: 'Import spreadsheet', body: <ImportInto group={group} user={user} /> };
     }

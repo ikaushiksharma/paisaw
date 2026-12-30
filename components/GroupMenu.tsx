@@ -10,6 +10,7 @@ import {
   LogOut,
   type LucideIcon,
   Settings,
+  Share2,
   Trash2,
 } from 'lucide-react';
 import { archive, download, unarchive } from '@/client/groups';
@@ -45,6 +46,9 @@ export function GroupMenu({ group, userId }: { group: Group; userId: string }) {
             </Item>
             <Item icon={Download} onClick={() => download(group)}>
               Download spreadsheet
+            </Item>
+            <Item icon={Share2} onClick={() => openSheet('summary')}>
+              Share summary
             </Item>
             <Menu.Separator className="mx-3 my-1.5 h-px bg-line" />
             {archived ? (

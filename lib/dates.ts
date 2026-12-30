@@ -28,3 +28,6 @@ export function dayLabel(day: string, now = new Date()): string {
   const format = day.startsWith(String(now.getFullYear())) ? sameYear : otherYear;
   return format.format(new Date(day));
 }
+
+/** "26 Dec 2026", for something read on another day than it was made. */
+export const fullDay = (day: string): string => otherYear.format(new Date(day));
