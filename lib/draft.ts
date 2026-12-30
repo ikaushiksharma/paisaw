@@ -53,6 +53,26 @@ export function draftFromExpense(expense: Expense): Draft {
   };
 }
 
+/** These still make sense with fewer people. The others would no longer add up. */
+const FITS_FEWER = new Set<SplitMethod>(['equal', 'shares', 'adjust']);
+
+/** A new expense like an earlier one, dated today. Whoever has left the group since is not on it. */
+export function draftFromCopy(expense: Expense, myId: string, memberIds: string[]): Draft {
+  const before = draftFromExpense(expense);
+  const fresh = newDraft(myId, memberIds);
+  const stillHere = ({ memberId }: Entry) => memberIds.includes(memberId);
+  const { description, amount, category, spent, method, items } = before;
+  const payers = before.payers.every(stillHere) ? before.payers : fresh.payers;
+  const copy = { ...fresh, description, amount, category, spent, payers };
+
+  const entries = before.entries.filter(stillHere);
+  if (entries.length === 0) return copy;
+  if (entries.length === before.entries.length || FITS_FEWER.has(method)) {
+    return { ...copy, method, items, entries };
+  }
+  return { ...copy, entries: entries.map(({ memberId }) => ({ memberId, value: 1 })) };
+}
+
 /** Enters a refused change again: on top of the newest version, or as a new expense if it is gone. */
 export function draftFromRefused(op: OpOf<'expense.save'>, current: Expense | undefined): Draft {
   const usable = current && !current.deleted;

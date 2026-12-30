@@ -1,11 +1,12 @@
 'use client';
 
 import { type ReactNode, useState } from 'react';
+import { toast } from 'sonner';
 import { closeSheet } from '@/client/navigate';
 import { discard, mayArrive, useStore } from '@/client/store';
-import { draftFromExpense, draftFromRefused } from '@/lib/draft';
+import { draftFromCopy, draftFromExpense, draftFromRefused } from '@/lib/draft';
 import { groupsInUse } from '@/lib/overview';
-import { findMe } from '@/lib/people';
+import { activeMembers, findMe } from '@/lib/people';
 import type { Group, User } from '@/lib/types';
 import { AddExpense } from './AddExpense';
 import { ArchivedGroups } from './ArchivedGroups';
@@ -40,12 +41,18 @@ export function Sheets({ sheet, ...props }: Props) {
   );
 }
 
+const copyAdded = () => {
+  closeSheet();
+  toast.success('Expense added');
+};
+
 function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>): Content {
   const store = useStore();
   const { pending } = store;
   const [name, first, second] = sheet.split('.');
 
-  if (name === 'new-group')
+  // The shortcut on the app's icon opens the expense form, also before there is a group to add it to.
+  if (name === 'new-group' || (name === 'expense' && groups.length === 0))
     return { title: 'New group', body: <NewGroup groups={groups} userId={user.id} /> };
   if (name === 'import') return { title: 'Import from Splitwise', body: <ImportGroup user={user} /> };
   if (name === 'archived') {
@@ -120,6 +127,12 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
           <ExpenseForm group={group} userId={user.id} draft={draft} editing onSaved={closeSheet} />
         );
         return { title: 'Edit expense', body };
+      }
+      if (name === 'copy') {
+        const people = activeMembers(group).map(({ id }) => id);
+        const draft = draftFromCopy(expense, me.id, people);
+        const body = <ExpenseForm group={group} userId={user.id} draft={draft} onSaved={copyAdded} />;
+        return { title: 'Duplicate expense', body };
       }
       return {
         title: 'Expense',

@@ -1,6 +1,6 @@
 'use client';
 
-import { Pencil, Repeat, Trash2 } from 'lucide-react';
+import { Copy, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { closeSheet, openSheet } from '@/client/navigate';
 import { categoryLabel } from '@/lib/categories';
@@ -113,8 +113,18 @@ export function ExpenseDetails({
       <Activity group={group} userId={userId} expense={expense} />
 
       <FormActions error={error}>
-        <Button look="danger" disabled={saving} onClick={() => void remove()}>
-          <Trash2 className="size-4" aria-hidden /> Delete
+        <Button
+          look="danger"
+          aria-label="Delete"
+          title="Delete"
+          disabled={saving}
+          onClick={() => void remove()}
+          className="px-3.5!"
+        >
+          <Trash2 className="size-4" aria-hidden />
+        </Button>
+        <Button className="flex-1" onClick={() => openSheet(`copy.${expense.id}`)}>
+          <Copy className="size-4" aria-hidden /> Duplicate
         </Button>
         <Button className="flex-1" onClick={() => openSheet(`edit.${expense.id}`)}>
           <Pencil className="size-4" aria-hidden /> Edit
