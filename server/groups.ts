@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { expenseEvents, expenses, expenseShares, groups, members, users } from '../db/schema.ts';
+import { billPhotos, expenseEvents, expenses, expenseShares, groups, members, users } from '../db/schema.ts';
 import type { ExpenseEvent, Group, Share } from '../lib/types.ts';
 
 function groupBy<Item>(items: Item[], key: (item: Item) => string): Map<string, Item[]> {
@@ -45,7 +45,14 @@ export async function loadGroups(db: Db, ids: string[], expenseIds?: string[]): 
     .leftJoin(users, eq(users.id, members.userId))
     .where(inArray(members.groupId, ids))
     .orderBy(asc(members.position));
-  const expenseRows = expenseIds?.length === 0 ? [] : await db.select().from(expenses).where(wanted);
+  const expenseRows =
+    expenseIds?.length === 0
+      ? []
+      : await db
+          .select({ expense: expenses, photoId: billPhotos.id })
+          .from(expenses)
+          .leftJoin(billPhotos, eq(billPhotos.expenseId, expenses.id))
+          .where(wanted);
   const shareRows =
     expenseRows.length === 0
       ? []
@@ -67,7 +74,7 @@ export async function loadGroups(db: Db, ids: string[], expenseIds?: string[]): 
           .orderBy(asc(expenseEvents.at));
 
   const membersOf = groupBy(memberRows, (row) => row.member.groupId);
-  const expensesOf = groupBy(expenseRows, (row) => row.groupId);
+  const expensesOf = groupBy(expenseRows, (row) => row.expense.groupId);
   const sharesOf = groupBy(
     shareRows.map((row) => row.share),
     (share) => share.expenseId,
@@ -89,17 +96,20 @@ export async function loadGroups(db: Db, ids: string[], expenseIds?: string[]): 
       removed: member.removed,
       archived: member.archived,
     })),
-    expenses: (expensesOf.get(group.id) ?? []).map(({ groupId: _groupId, ...expense }) => ({
-      ...expense,
-      createdAt: toIso(expense.createdAt),
-      updatedAt: toIso(expense.updatedAt),
-      shares: (sharesOf.get(expense.id) ?? []).map(({ memberId, paid, owed, input }): Share => ({
-        memberId,
-        paid,
-        owed,
-        input,
-      })),
-      events: (eventsOf.get(expense.id) ?? []).map(toEvent),
-    })),
+    expenses: (expensesOf.get(group.id) ?? []).map(
+      ({ expense: { groupId: _groupId, ...expense }, photoId }) => ({
+        ...expense,
+        photoId,
+        createdAt: toIso(expense.createdAt),
+        updatedAt: toIso(expense.updatedAt),
+        shares: (sharesOf.get(expense.id) ?? []).map(({ memberId, paid, owed, input }): Share => ({
+          memberId,
+          paid,
+          owed,
+          input,
+        })),
+        events: (eventsOf.get(expense.id) ?? []).map(toEvent),
+      }),
+    ),
   }));
 }

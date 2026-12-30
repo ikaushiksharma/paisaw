@@ -24,6 +24,7 @@ function expense(amount: number, method: SplitMethod, payers: number[], split: n
     shares: buildShares(amount, method, paid, entries(...split)),
     items: null,
     spent: null,
+    photoId: null,
     events: [],
     repeat: null,
     repeatDay: 1,

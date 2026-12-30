@@ -1,25 +1,16 @@
 import { PICTURE_SIZE as SIZE } from '@/lib/picture';
 import { callApi } from './api';
+import { openPhoto, toJpeg, whiteCanvas } from './photo';
 import { sync } from './store';
 
-export class UnreadablePhoto extends Error {}
-
-/** The middle of the photo as a small square JPEG. Drawing it again also drops where it was taken. */
+/** The middle of the photo as a small square JPEG. */
 async function cropPicture(photo: File): Promise<string> {
-  const image = await createImageBitmap(photo, { imageOrientation: 'from-image' });
+  const image = await openPhoto(photo);
   const side = Math.min(image.width, image.height);
-  const canvas = document.createElement('canvas');
-  canvas.width = SIZE;
-  canvas.height = SIZE;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('This browser can’t read photos.');
-  // JPEG has no transparency, and would show it as black.
-  context.fillStyle = '#fff';
-  context.fillRect(0, 0, SIZE, SIZE);
-  context.imageSmoothingQuality = 'high';
+  const { canvas, context } = whiteCanvas(SIZE, SIZE);
   context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, SIZE, SIZE);
   image.close();
-  return canvas.toDataURL('image/jpeg', 0.85).replace(/^.*,/, '');
+  return toJpeg(canvas, 0.85);
 }
 
 let last: Promise<unknown> = Promise.resolve();
@@ -37,9 +28,7 @@ function inOrder(task: () => Promise<void>): Promise<void> {
  */
 export const savePicture = (userId: string, photo: File): Promise<void> =>
   inOrder(async () => {
-    const jpeg = await cropPicture(photo).catch((cause: unknown) => {
-      throw new UnreadablePhoto('This photo could not be read.', { cause });
-    });
+    const jpeg = await cropPicture(photo);
     await callApi('/api/picture', { userId, jpeg }, 'PUT');
     await sync();
   });

@@ -30,6 +30,7 @@ function expense(description: string, payer: string, others: string[], amount: n
     shares: buildShares(amount, 'equal', [{ memberId: payer, value: amount }], entries),
     items: null,
     spent: null,
+    photoId: null,
     events: [],
     repeat: null,
     repeatDay: 28,

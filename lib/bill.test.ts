@@ -136,6 +136,7 @@ test('the spreadsheet adds up, and typed text can’t run as a formula', () => {
     ),
     items: null,
     spent: null,
+    photoId: null,
     events: [],
     repeat: null,
     repeatDay: 28,

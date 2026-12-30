@@ -49,6 +49,8 @@ export type Expense = {
   /** The bill, line by line, when it was split that way. */
   items: Item[] | null;
   spent: Spent | null;
+  /** The photo of the bill, if someone attached one. It is kept on the server only. */
+  photoId: string | null;
   /** Oldest first. */
   events: ExpenseEvent[];
   /** Set only on the newest expense of a series. */

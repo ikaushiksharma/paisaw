@@ -16,3 +16,16 @@ export async function respond(handler: (db: Db, user: User) => Promise<unknown>)
     throw error;
   }
 }
+
+/** Answers with a JPEG that the signed-in person may see. A new one gets a new address, so it never changes. */
+export async function respondJpeg(
+  read: (db: Db, user: User) => Promise<Uint8Array<ArrayBuffer> | null>,
+): Promise<Response> {
+  const user = await getUser();
+  if (!user) return new Response(null, { status: 401 });
+  const jpeg = await read(await getDb(), user);
+  if (!jpeg) return new Response(null, { status: 404 });
+  return new Response(jpeg, {
+    headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=31536000, immutable' },
+  });
+}

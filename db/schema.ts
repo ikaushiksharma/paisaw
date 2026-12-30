@@ -214,6 +214,16 @@ export const pushSubscriptions = pgTable(
   (table) => [index('push_subscriptions_user').on(table.userId)],
 );
 
+/** The photo of a bill, for an expense that has one. */
+export const billPhotos = pgTable('bill_photos', {
+  expenseId: uuid('expense_id')
+    .primaryKey()
+    .references(() => expenses.id, { onDelete: 'cascade' }),
+  /** New for every photo, so that browsers can keep each one for good. */
+  id: uuid('id').notNull().unique(),
+  jpeg: bytes('jpeg').notNull(),
+});
+
 /** The last time each person reminded each other person to pay. It keeps them to one a day. */
 export const reminders = pgTable(
   'reminders',

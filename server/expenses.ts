@@ -15,7 +15,10 @@ export async function persistExpenses(tx: Db, before: Group | null, after: Group
   const changed = after.expenses.filter((expense) => old.get(expense.id) !== expense);
   if (changed.length === 0) return;
 
-  const toRow = ({ shares: _shares, events: _events, ...row }: Expense) => ({ ...row, groupId: after.id });
+  const toRow = ({ shares: _shares, events: _events, photoId: _photoId, ...row }: Expense) => ({
+    ...row,
+    groupId: after.id,
+  });
   const added = changed.filter(({ id }) => !old.has(id));
   const edited = changed.filter(({ id }) => old.has(id));
   // Kept apart, so that a new expense with the ID of one in another group is refused, not written over it.

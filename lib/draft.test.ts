@@ -18,6 +18,7 @@ const expense = (method: SplitMethod, payers: Entry[], entries: Entry[]): Expens
   shares: buildShares(1000, method, payers, entries),
   items: null,
   spent: null,
+  photoId: null,
   events: [{ id: 'e', memberId: 'a', at: '2026-01-05T10:00:00.000Z', kind: 'comment', text: 'Late' }],
   repeat: 'week',
   repeatDay: 5,

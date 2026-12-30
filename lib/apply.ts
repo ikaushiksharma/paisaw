@@ -231,6 +231,7 @@ function saveExpense(group: Group, op: OpOf<'expense.save'>, me: Member, now: st
     shares,
     items,
     spent: op.spent ?? null,
+    photoId: before?.photoId ?? null,
     events: before?.events ?? [],
     repeat: op.repeat ?? null,
     repeatDay: before?.date === op.date && before.repeat ? before.repeatDay : Number(op.date.slice(-2)),

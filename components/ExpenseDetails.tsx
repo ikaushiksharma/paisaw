@@ -9,6 +9,7 @@ import { nameOf } from '@/lib/people';
 import { nextDate } from '@/lib/repeat';
 import type { Expense, Group } from '@/lib/types';
 import { Activity } from './Activity';
+import { BillPhoto } from './BillPhoto';
 import { Avatar, CategoryTile } from './icons';
 import { REPEAT_NAMES } from './MoreOptions';
 import { BigMoney, Button, FormActions, Money } from './ui';
@@ -101,6 +102,8 @@ export function ExpenseDetails({
       )}
 
       {expense.note && <p className="rounded-2xl bg-sunken px-4 py-3 whitespace-pre-wrap">{expense.note}</p>}
+
+      <BillPhoto expense={expense} userId={userId} />
 
       {expense.repeat && (
         <p className="flex items-center gap-2 text-sm">
