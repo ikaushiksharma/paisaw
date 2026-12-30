@@ -10,19 +10,6 @@ export const openPhoto = (photo: File): Promise<ImageBitmap> =>
     throw new UnreadablePhoto('This photo could not be read.', { cause });
   });
 
-/** A canvas to draw a photo on. JPEG has no transparency and would show it as black, so it starts white. */
-export function whiteCanvas(width: number, height: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('This browser can’t read photos.');
-  context.fillStyle = '#fff';
-  context.fillRect(0, 0, width, height);
-  context.imageSmoothingQuality = 'high';
-  return { canvas, context };
-}
-
 /** As base64, the way it is sent. */
 export const toJpeg = (canvas: HTMLCanvasElement, quality: number): string =>
   canvas.toDataURL('image/jpeg', quality).replace(/^.*,/, '');
@@ -31,8 +18,15 @@ export const toJpeg = (canvas: HTMLCanvasElement, quality: number): string =>
 async function shrink(photo: File): Promise<string> {
   const image = await openPhoto(photo);
   const scale = Math.min(1, PHOTO_SIDE / Math.max(image.width, image.height));
-  const [width, height] = [image.width, image.height].map((side) => Math.max(1, Math.round(side * scale)));
-  const { canvas, context } = whiteCanvas(width ?? 1, height ?? 1);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('This browser can’t read photos.');
+  // JPEG has no transparency, and would show it as black.
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingQuality = 'high';
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close();
   for (const quality of [0.75, 0.6, 0.45]) {

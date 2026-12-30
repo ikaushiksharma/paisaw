@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { type BrowserContext, type Browser, chromium, type Page, type Route } from 'playwright-core';
+import sharp from 'sharp';
 
-/** Runs the built app in Chrome. Every API answer is made up here, so it needs no database or login. */
+/** Runs the built app in Chrome, or in the browser at BROWSER_PATH. Every API answer is made up here, so it needs no database or login. */
 const PORT = 4361;
 const SITE = `http://localhost:${PORT}`;
 const GOOGLE = '/icon-192.png';
@@ -18,6 +19,8 @@ let imageUrl: string;
 let version: number;
 /** What reached the server, in order. */
 let calls: { method: string; userId: string }[];
+/** The last picture that was sent. */
+let sent: Buffer;
 /** Uploads wait for this before they are answered. */
 let answer: Promise<void>;
 let release: () => void;
@@ -56,7 +59,9 @@ async function api(route: Route) {
   }
   if (pathname === '/api/picture') {
     const method = request.method();
-    calls.push({ method, userId: request.postDataJSON().userId });
+    const { userId, jpeg = '' } = request.postDataJSON();
+    calls.push({ method, userId });
+    sent = Buffer.from(jpeg, 'base64');
     await answer;
     imageUrl = method === 'PUT' ? `/api/picture/${calls.length}` : GOOGLE;
     version += 1;
@@ -71,7 +76,8 @@ before(async () => {
     assert.ok(tries < 100, 'The app didn’t start. Run npm run build first.');
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  browser = await chromium.launch({ channel: 'chrome' });
+  const { BROWSER_PATH: executablePath } = process.env;
+  browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
 });
 
 after(async () => {
@@ -114,6 +120,7 @@ const open = async () => {
   await page.getByRole('button', { name: 'Your picture' }).click();
   await input().waitFor({ state: 'attached' });
 };
+const save = () => page.getByRole('button', { name: 'Save', exact: true }).click();
 const reached = async (count: number) => {
   for (let tries = 0; calls.length < count; tries += 1) {
     assert.ok(tries < 80, `Only ${calls.length} of ${count} requests were made.`);
@@ -136,14 +143,17 @@ test('a second choice and Remove have to wait, from the moment a photo is picked
     }) as typeof decode;
   });
   await input().setInputFiles(await pick('green'));
-  await page.getByRole('button', { name: 'Saving…' }).waitFor();
-  assert.ok(await page.getByRole('button', { name: 'Saving…' }).isDisabled());
+  await page.getByRole('button', { name: 'Opening…' }).waitFor();
+  assert.ok(await page.getByRole('button', { name: 'Opening…' }).isDisabled());
   assert.ok(await page.getByRole('button', { name: 'Remove' }).isDisabled());
   assert.ok(await input().isDisabled());
   assert.equal(calls.length, 0);
 
-  release();
   await page.evaluate(() => (window as unknown as { finishDecoding: () => void }).finishDecoding());
+  await save();
+  await page.getByRole('button', { name: 'Saving…' }).waitFor();
+  assert.ok(await page.getByRole('button', { name: 'Change' }).isDisabled());
+  release();
   await page.getByText('Picture saved').waitFor();
   assert.deepEqual(calls, [{ method: 'PUT', userId: me.id }]);
 });
@@ -154,6 +164,7 @@ test('a photo that can’t be read says so, and another can be chosen', async ()
   await page.getByText('That photo couldn’t be read').waitFor();
   release();
   await input().setInputFiles(await pick('green'));
+  await save();
   await page.getByText('Picture saved').waitFor();
   assert.equal(new URL(page.url()).searchParams.get('sheet'), null, 'the form closes when it is done');
 });
@@ -161,6 +172,7 @@ test('a photo that can’t be read says so, and another can be chosen', async ()
 test('an upload that finishes late leaves the expense being entered alone', async () => {
   await open();
   await input().setInputFiles(await pick('green'));
+  await save();
   await reached(1);
   await page.getByRole('button', { name: 'Close' }).click();
   await input().waitFor({ state: 'detached' });
@@ -178,11 +190,13 @@ test('an upload that finishes late leaves the expense being entered alone', asyn
 test('closing the form and choosing again keeps the newest choice', async () => {
   await open();
   await input().setInputFiles(await pick('green'));
+  await save();
   await reached(1);
   await page.getByRole('button', { name: 'Close' }).click();
   await input().waitFor({ state: 'detached' });
   await open();
   await input().setInputFiles(await pick('blue'));
+  await save();
   await page.waitForTimeout(400);
   assert.equal(calls.length, 1, 'the second waits for the first');
 
@@ -198,4 +212,47 @@ test('a picture that can’t be loaded gives way to the initial', async () => {
   const account = page.getByRole('button', { name: 'Account' }).first();
   await account.getByText('A', { exact: true }).waitFor();
   assert.equal(await account.locator('img').count(), 0);
+});
+
+/** Red on the left, green in the middle and blue on the right. The middle square only shows green. */
+const stripes = async () => {
+  const [r, g, b] = ['#f00', '#0f0', '#00f'];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300">
+    <path fill="${r}" d="M0 0h300v300H0z"/><path fill="${g}" d="M300 0h300v300H300z"/><path fill="${b}" d="M600 0h300v300H600z"/>
+  </svg>`;
+  return { name: 'x.png', mimeType: 'image/png', buffer: await sharp(Buffer.from(svg)).png().toBuffer() };
+};
+const colourSent = async () => {
+  const { dominant } = await sharp(sent).stats();
+  const { r, g, b } = dominant;
+  return r > g && r > b ? 'red' : g > b ? 'green' : 'blue';
+};
+
+test('the photo can be dragged and zoomed before it is saved, and also with the keyboard', async () => {
+  release();
+  await open();
+  await input().setInputFiles(await stripes());
+  const photo = page.getByRole('application');
+  const box = await photo.boundingBox();
+  assert.ok(box);
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - box.width * 1.5, y, { steps: 5 });
+  await page.mouse.up();
+  await save();
+  await reached(1);
+  assert.equal(await colourSent(), 'blue', 'dragged to the left');
+  await input().waitFor({ state: 'detached' });
+
+  await open();
+  await input().setInputFiles(await stripes());
+  await photo.focus();
+  for (let presses = 0; presses < 25; presses += 1) await page.keyboard.press('ArrowRight');
+  await page.getByLabel('Zoom').focus();
+  await page.keyboard.press('End');
+  assert.equal(await page.getByLabel('Zoom').inputValue(), '4');
+  await save();
+  await reached(2);
+  assert.equal(await colourSent(), 'red', 'moved to the right with the arrow keys');
 });
