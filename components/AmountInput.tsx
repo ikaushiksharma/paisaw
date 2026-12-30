@@ -12,17 +12,20 @@ type Props = Omit<ComponentProps<'input'>, 'value' | 'onChange'> & {
   onCurrency?: (currency: string) => void;
 };
 
-/** Longer numbers are set smaller, so nine digits still fit on the narrowest phone. */
+/**
+ * Longer numbers are set smaller, so nine digits still fit on the narrowest phone. The line stays as high, so
+ * that nothing below it moves.
+ */
 function sizeFor(length: number): string {
-  if (length > 8) return 'text-[2.25rem] leading-[1.7]';
-  return length > 5 ? 'text-[3rem] leading-[1.5]' : 'text-[4rem] leading-[1.2]';
+  if (length > 8) return 'text-[2.25rem] leading-[2.1333]';
+  return length > 5 ? 'text-[3rem] leading-[1.6]' : 'text-[4rem] leading-[1.2]';
 }
 
 /** A large centred number that grows as you type, with the currency beside it. */
 export function AmountInput({ currency, value, onChange, onCurrency, placeholder = '0', ...props }: Props) {
   return (
     <span
-      className={`flex items-start justify-center font-display font-semibold tracking-[-0.01em] tabular-nums ${sizeFor((value || placeholder).length)}`}
+      className={`flex h-[4.8rem] items-start justify-center font-display font-semibold tracking-[-0.01em] tabular-nums ${sizeFor((value || placeholder).length)}`}
     >
       <span
         className={`relative mt-[0.25em] mr-1 flex items-center rounded-lg text-[0.45em] has-focus-visible:outline-2 has-focus-visible:outline-brand ${value ? '' : 'text-quiet'}`}

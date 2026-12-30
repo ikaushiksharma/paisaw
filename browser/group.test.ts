@@ -170,3 +170,95 @@ test('a very large total still fits in the picture of a summary', async () => {
   const { channels } = await sharp(strip).stats();
   assert.ok(channels.slice(0, 3).every(({ min, max }) => max - min < 10));
 });
+
+/** What a phone's keyboard does: it covers the page, and only the visual viewport says so. */
+const KEYBOARD = 300;
+const phone = async () => {
+  await context.close();
+  context = await browser.newContext({
+    serviceWorkers: 'block',
+    viewport: { width: 390, height: 780 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  await page.route('**/api/**', api);
+  await page.addInitScript(() => {
+    let covered = 0;
+    const viewport = new EventTarget();
+    const values = { offsetTop: 0, offsetLeft: 0, pageLeft: 0, pageTop: 0, scale: 1 };
+    Object.assign(viewport, values);
+    Object.defineProperty(viewport, 'width', { get: () => window.innerWidth });
+    Object.defineProperty(viewport, 'height', { get: () => window.innerHeight - covered });
+    Object.defineProperty(window, 'visualViewport', { get: () => viewport });
+    Object.assign(window, {
+      setKeyboard: (height: number) => {
+        covered = height;
+        viewport.dispatchEvent(new Event('resize'));
+      },
+    });
+  });
+};
+const setKeyboard = async (height: number) => {
+  await page.evaluate(
+    (value) => (window as unknown as { setKeyboard: (height: number) => void }).setKeyboard(value),
+    height,
+  );
+  await page.waitForTimeout(400);
+};
+const places = async (button: string) => {
+  const sheet = page.getByRole('dialog');
+  const field = sheet.getByRole('textbox', { name: 'Amount' });
+  const submit = await sheet.getByRole('button', { name: button, exact: true }).boundingBox();
+  const [top, amount] = [await sheet.boundingBox(), await field.boundingBox()];
+  assert.ok(submit && top && amount);
+  return { sheet: top.y, amount: Math.round(amount.y), button: submit.y + submit.height };
+};
+
+for (const [sheet, button] of [
+  ['expense', 'Add expense'],
+  ['settle', 'Record payment'],
+] as const) {
+  test(`the keyboard leaves the ${sheet} sheet where it is, with its button in reach`, async () => {
+    await phone();
+    await open(`g=${groupId}&sheet=${sheet}`);
+    await page.getByRole('dialog').getByRole('textbox', { name: 'Amount' }).focus();
+    await page.waitForTimeout(500);
+    const before = await places(button);
+    await setKeyboard(KEYBOARD);
+    const during = await places(button);
+    assert.equal(during.sheet, before.sheet);
+    // The amount of a payment is further down, so it may be scrolled to the middle of what is left.
+    if (sheet === 'expense') assert.equal(during.amount, before.amount);
+    assert.ok(during.amount > during.sheet && during.amount + 77 < during.button - 52, 'it is in view');
+    assert.ok(during.button <= 780 - KEYBOARD, 'the button is above the keyboard');
+    await setKeyboard(0);
+    assert.deepEqual(await places(button), before);
+  });
+}
+
+test('typing an expense on a phone moves nothing', async () => {
+  await phone();
+  await open(`g=${groupId}&sheet=expense`);
+  const sheet = page.getByRole('dialog');
+  const amount = sheet.getByRole('textbox', { name: 'Amount' });
+  const item = sheet.getByRole('textbox', { name: 'What was it for?' });
+  const payer = sheet.getByRole('button', { name: 'You paid' });
+  await amount.focus();
+  await page.waitForTimeout(500);
+  await setKeyboard(KEYBOARD);
+  const tops = async () => {
+    const boxes = [await amount.boundingBox(), await item.boundingBox(), await payer.boundingBox()];
+    const { button } = await places('Add expense');
+    return [...boxes.map((box) => Math.round(box?.y ?? -1)), button];
+  };
+  const before = await tops();
+  for (const text of ['1', '123456', '123456789']) {
+    await amount.fill(text);
+    assert.deepEqual((await tops()).slice(1), before.slice(1), text);
+  }
+  await amount.fill('1');
+  await item.fill('Dinner');
+  assert.deepEqual(await tops(), before);
+});

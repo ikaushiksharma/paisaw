@@ -228,11 +228,11 @@ export function FormActions({ error, note, inCard = false, children }: FormActio
       className={cx(
         'space-y-3',
         !inCard &&
-          'sticky -bottom-[max(1.25rem,env(safe-area-inset-bottom))] -mx-5 -mb-[max(1.25rem,env(safe-area-inset-bottom))] bg-raised px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]',
+          'form-actions sticky -bottom-[max(1.25rem,env(safe-area-inset-bottom))] -mx-5 -mb-[max(1.25rem,env(safe-area-inset-bottom))] bg-raised px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]',
       )}
     >
       {error && <Problem>{error}</Problem>}
-      {note && !error && <p className="text-center text-sm text-quiet">{note}</p>}
+      {note && !error && <p className="form-note min-h-5 text-center text-sm text-quiet">{note}</p>}
       <div className="flex gap-3">{children}</div>
     </div>
   );

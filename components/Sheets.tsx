@@ -27,7 +27,7 @@ import { Empty } from './ui';
 import { UpiForm } from './UpiForm';
 
 type Props = { sheet: string | null; groups: Group[]; group: Group | undefined; user: User };
-type Content = { title: string; body: ReactNode };
+type Content = { title: string; body: ReactNode; tall?: boolean };
 
 /** Shows the sheet named in the URL, such as "settings" or "expense.<id>". */
 export function Sheets({ sheet, ...props }: Props) {
@@ -35,9 +35,9 @@ export function Sheets({ sheet, ...props }: Props) {
   const [last, setLast] = useState(sheet);
   if (sheet && sheet !== last) setLast(sheet);
   const name = sheet ?? last ?? '';
-  const { title, body } = useContent(name, props);
+  const { title, body, tall } = useContent(name, props);
   return (
-    <Sheet open={sheet !== null} name={name} title={title}>
+    <Sheet open={sheet !== null} name={name} title={title} tall={tall}>
       {body}
     </Sheet>
   );
@@ -84,7 +84,7 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
         target.expenses.find(({ id }) => id === op.expenseId),
       );
       const body = <ExpenseForm group={target} userId={user.id} draft={draft} onSaved={saved} />;
-      return { title: 'Enter it again', body };
+      return { title: 'Enter it again', body, tall: true };
     }
   }
 
@@ -92,13 +92,13 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
   const target = group ?? choices[0];
   if (name === 'expense' && !first && target) {
     const body = <AddExpense groups={choices} group={target} userId={user.id} canSwitch={!group} />;
-    return { title: 'Add expense', body };
+    return { title: 'Add expense', body, tall: true };
   }
   if (name === 'repeat' && target) {
     const body = (
       <AddExpense groups={choices} group={target} userId={user.id} canSwitch={!group} repeat="month" />
     );
-    return { title: 'Repeating expense', body };
+    return { title: 'Repeating expense', body, tall: true };
   }
 
   const me = group && findMe(group, user.id);
@@ -120,7 +120,7 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
     }
     if (name === 'settle') {
       const body = <SettleForm groups={groups} group={group} userId={user.id} from={first} to={second} />;
-      return { title: 'Settle up', body };
+      return { title: 'Settle up', body, tall: true };
     }
     const expense = group.expenses.find(({ id }) => id === first);
     if (expense && !expense.deleted) {
@@ -128,6 +128,7 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
         return {
           title: 'Payment',
           body: <SettleForm groups={groups} group={group} userId={user.id} payment={expense} />,
+          tall: true,
         };
       }
       if (name === 'edit') {
@@ -135,13 +136,13 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
         const body = (
           <ExpenseForm group={group} userId={user.id} draft={draft} editing onSaved={closeSheet} />
         );
-        return { title: 'Edit expense', body };
+        return { title: 'Edit expense', body, tall: true };
       }
       if (name === 'copy') {
         const people = activeMembers(group).map(({ id }) => id);
         const draft = draftFromCopy(expense, me.id, people);
         const body = <ExpenseForm group={group} userId={user.id} draft={draft} onSaved={copyAdded} />;
-        return { title: 'Duplicate expense', body };
+        return { title: 'Duplicate expense', body, tall: true };
       }
       return {
         title: 'Expense',

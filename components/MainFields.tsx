@@ -107,8 +107,9 @@ export function MainFields(props: Props) {
             <button
               key={item.description}
               type="button"
+              aria-pressed={item.description === description}
               onClick={() => onSuggestion(item)}
-              className="min-h-9 shrink-0 rounded-full border border-line px-3.5 text-sm text-quiet transition-colors hover:bg-sunken hover:text-ink"
+              className="min-h-9 shrink-0 rounded-full border border-line px-3.5 text-sm text-quiet transition-colors hover:bg-sunken hover:text-ink aria-pressed:border-brand aria-pressed:text-ink"
             >
               {item.description}
             </button>

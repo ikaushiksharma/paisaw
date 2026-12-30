@@ -13,13 +13,20 @@ const Frozen = memo(
   (_before, after) => after.closing,
 );
 
-type Props = { open: boolean; name: string; title: string; children: ReactNode };
+type Props = {
+  open: boolean;
+  name: string;
+  title: string;
+  /** On phones it takes the whole height, so that nothing in it moves when the keyboard comes or goes. */
+  tall?: boolean;
+  children: ReactNode;
+};
 
 /**
  * Slides up from the bottom on phones, where it can be swiped away. A centred dialog elsewhere. The swipe
  * takes over a mouse press on anything but a button or field, so a <summary> has to opt out of it.
  */
-export function Sheet({ open, name, title, children }: Props) {
+export function Sheet({ open, name, title, tall = false, children }: Props) {
   const popup = useRef<HTMLDivElement>(null);
   const wide = useMedia('(min-width: 640px)');
   return (
@@ -30,6 +37,7 @@ export function Sheet({ open, name, title, children }: Props) {
           <Drawer.Viewport className="sheet-view">
             <Drawer.Popup
               ref={popup}
+              data-tall={tall || undefined}
               className="sheet bg-raised text-ink shadow-2xl"
               initialFocus={() => popup.current?.querySelector<HTMLElement>('[data-focus]') ?? popup.current}
             >
@@ -51,7 +59,7 @@ export function Sheet({ open, name, title, children }: Props) {
                       <X className="size-5" />
                     </IconButton>
                   </header>
-                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                  <div className="sheet-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
                     {children}
                   </div>
                 </div>

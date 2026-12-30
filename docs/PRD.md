@@ -179,7 +179,8 @@ Splitwise, and everyone agrees with the final numbers.
   the same as the colour.
 - Categories share five colours, checked for colour blindness, used the same in icons and charts.
 - It has to look full with one friend and four expenses, not only with a year of data.
-- Phones get a floating Add button and sheets that swipe away. Wide screens get a sidebar with all groups,
+- Phones get a floating Add button and sheets that swipe away. The one for an expense takes the whole height, so
+  the fields stay where they are when the keyboard comes or goes, and the button stays above it. Wide screens get a sidebar with all groups,
   and who pays whom next to the expenses.
 
 ### Categories

@@ -40,7 +40,7 @@ export function AddExpense({ groups, group: first, userId, canSwitch, inCard = f
   const version = inCard ? `${added} ${day} ${people.join(' ')} ${JSON.stringify(split)}` : '';
 
   return (
-    <div ref={box}>
+    <div ref={box} className="fill">
       <ExpenseForm
         key={`${group.id} ${version}`}
         inCard={inCard}

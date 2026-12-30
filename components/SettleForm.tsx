@@ -94,7 +94,7 @@ export function SettleForm({ groups, group, userId, from, to, payment }: Props) 
   };
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="space-y-5">
+    <form noValidate onSubmit={(event) => void submit(event)} className="fill space-y-5">
       {payment && <Arrived group={group} userId={userId} payment={payment} />}
       {!start && <p className="text-quiet">Everyone is settled up, but you can still record a payment.</p>}
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-1.5">

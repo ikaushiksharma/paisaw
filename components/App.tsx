@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { goHome } from '@/client/navigate';
 import { mayArrive, sync, useStore } from '@/client/store';
+import { warmUpWhenIdle } from '@/client/warm-up';
 import { APP_NAME } from '@/lib/brand';
 import { GroupView } from './GroupView';
 import { Home } from './Home';
@@ -24,6 +25,9 @@ export function App() {
   useEffect(() => {
     document.title = group ? `${group.name} · ${APP_NAME}` : APP_NAME;
   }, [group]);
+
+  const loaded = groups !== null;
+  useEffect(() => (loaded ? warmUpWhenIdle() : undefined), [loaded]);
 
   if (!user || !groups) {
     if (!syncError) return <Loading />;

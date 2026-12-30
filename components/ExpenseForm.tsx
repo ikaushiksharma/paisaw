@@ -186,7 +186,7 @@ export function ExpenseForm({
   }
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
+    <form noValidate onSubmit={(event) => void submit(event)} className="fill space-y-4">
       {switcher && (
         <GroupSwitch
           group={group}
@@ -215,7 +215,7 @@ export function ExpenseForm({
         onDescription={setDescription}
         category={category}
         errors={fieldErrors}
-        suggestions={description ? [] : suggestions}
+        suggestions={suggestions}
         onSuggestion={useSuggestion}
         startHere={!editing}
       />

@@ -1,7 +1,7 @@
 'use client';
 
 import { Plus } from 'lucide-react';
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { openExpense, openSheet } from '@/client/navigate';
 import { APP_NAME } from '@/lib/brand';
 import { mainCurrency } from '@/lib/insights';
@@ -24,7 +24,10 @@ import { useMedia } from './useMedia';
 
 const RECENT = 8;
 
-export function Home({ groups, user, signedIn }: { groups: Group[]; user: User; signedIn: boolean }) {
+type Props = { groups: Group[]; user: User; signedIn: boolean };
+
+/** Memoised so that opening a sheet doesn't redraw everything behind it. */
+export const Home = memo(function Home({ groups, user, signedIn }: Props) {
   const wide = useMedia('(min-width: 1024px)');
   const choices = useMemo(() => groupsInUse(groups, user.id), [groups, user.id]);
   const rows = useMemo(
@@ -101,7 +104,7 @@ export function Home({ groups, user, signedIn }: { groups: Group[]; user: User; 
       )}
     </main>
   );
-}
+});
 
 /** Before the first group. Wide screens have room for the form itself. */
 function Welcome({ userId, wide }: { userId: string; wide: boolean }) {
