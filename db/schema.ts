@@ -214,6 +214,21 @@ export const pushSubscriptions = pgTable(
   (table) => [index('push_subscriptions_user').on(table.userId)],
 );
 
+/** The last time each person reminded each other person to pay. It keeps them to one a day. */
+export const reminders = pgTable(
+  'reminders',
+  {
+    fromUser: text('from_user')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    toUser: text('to_user')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    sentAt: moment('sent_at').notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.fromUser, table.toUser] })],
+);
+
 /** The picture someone chose instead of the one from Google. `users.image_url` points to it. */
 export const pictures = pgTable('pictures', {
   userId: userId().primaryKey(),

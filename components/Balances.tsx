@@ -6,6 +6,7 @@ import { netBalances, type Transfer, transfers } from '@/lib/balances';
 import { findMe, nameOf, objectName } from '@/lib/people';
 import type { Group } from '@/lib/types';
 import { Avatar } from './icons';
+import { RemindButton } from './RemindButton';
 import { balanceColor, Button, Card, Money } from './ui';
 
 type Props = { group: Group; userId: string };
@@ -83,6 +84,7 @@ function Payment({ group, userId, me, item }: Props & { me: string | undefined; 
           className={`font-medium ${to === me ? 'text-plus' : from === me ? 'text-owe' : ''}`}
         />
       </p>
+      {to === me && shown && <RemindButton group={group} userId={userId} person={shown} amount={amount} />}
       <Button
         size="small"
         look={from === me ? 'primary' : 'plain'}
