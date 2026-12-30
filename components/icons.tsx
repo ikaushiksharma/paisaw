@@ -30,6 +30,7 @@ import {
 import type { CSSProperties } from 'react';
 import { categoryKind, groupHue, personHue } from '@/lib/look';
 import type { Member } from '@/lib/types';
+import { Photo } from './Photo';
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   groceries: ShoppingBasket,
@@ -114,20 +115,7 @@ export function PaymentTile() {
 type AvatarProps = { member: Pick<Member, 'name' | 'imageUrl'>; className?: string };
 
 export function Avatar({ member, className = 'size-9 text-sm' }: AvatarProps) {
-  if (member.imageUrl) {
-    return (
-      // Small pictures, from Google or cropped by client/picture.ts, which gain nothing from Next's image service. Google
-      // refuses some of them when it is told which site is asking.
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={member.imageUrl}
-        alt=""
-        referrerPolicy="no-referrer"
-        className={`shrink-0 rounded-full object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 ${className}`}
-      />
-    );
-  }
-  return (
+  const initial = (
     <span
       aria-hidden
       style={hueStyle(personHue(member.name))}
@@ -135,6 +123,14 @@ export function Avatar({ member, className = 'size-9 text-sm' }: AvatarProps) {
     >
       {[...member.name][0]?.toUpperCase()}
     </span>
+  );
+  if (!member.imageUrl) return initial;
+  return (
+    <Photo
+      src={member.imageUrl}
+      fallback={initial}
+      className={`shrink-0 rounded-full object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 ${className}`}
+    />
   );
 }
 

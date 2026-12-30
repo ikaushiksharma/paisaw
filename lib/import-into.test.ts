@@ -30,6 +30,8 @@ const goa = (): Group => ({
   currency: 'INR',
   simplify: true,
   ownerId: asha.id,
+  defaultSplit: null,
+  budget: null,
   inviteCode: null,
   version: 1,
   members: [member('Asha', { userId: asha.id }), member('Ravi Kumar')],

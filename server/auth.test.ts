@@ -137,3 +137,13 @@ test('signing out ends the session, and a login can’t be sent to another site'
   assert.equal((await leave('https://evil.example')).status, 403);
   assert.equal((await post('update-user', { name: 'Ravi' }, { Cookie: cookie })).status, 404);
 });
+
+test('signing out still clears the cookies when the account was just deleted', async () => {
+  const { cookie } = await signIn(asha);
+  await db.delete(users);
+  const response = await post('sign-out', {}, { Cookie: cookie });
+  assert.equal(response.status, 200);
+  const cleared = response.headers.getSetCookie().filter((item) => /Max-Age=0/i.test(item));
+  assert.ok(cleared.some((item) => item.startsWith('better-auth.session_token=;')));
+  assert.ok(cleared.some((item) => item.startsWith('better-auth.session_data=;')));
+});

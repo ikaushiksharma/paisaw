@@ -15,7 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { Change, ExpenseEvent, Item, Repeat, Spent, SplitMethod } from '../lib/types.ts';
+import type { Change, DefaultSplit, ExpenseEvent, Item, Repeat, Spent, SplitMethod } from '../lib/types.ts';
 
 const money = (name: string) => bigint(name, { mode: 'number' });
 const time = (name: string) => timestamp(name, { withTimezone: true, mode: 'string' });
@@ -98,6 +98,8 @@ export const groups = pgTable('groups', {
   icon: text('icon').notNull(),
   currency: text('currency').notNull(),
   simplify: boolean('simplify').notNull(),
+  defaultSplit: jsonb('default_split').$type<DefaultSplit>(),
+  budget: money('budget'),
   ownerId: text('owner_id')
     .notNull()
     .references(() => users.id),
@@ -210,6 +212,31 @@ export const pushSubscriptions = pgTable(
     auth: text('auth').notNull(),
   },
   (table) => [index('push_subscriptions_user').on(table.userId)],
+);
+
+/** The photo of a bill, for an expense that has one. */
+export const billPhotos = pgTable('bill_photos', {
+  expenseId: uuid('expense_id')
+    .primaryKey()
+    .references(() => expenses.id, { onDelete: 'cascade' }),
+  /** New for every photo, so that browsers can keep each one for good. */
+  id: uuid('id').notNull().unique(),
+  jpeg: bytes('jpeg').notNull(),
+});
+
+/** The last time each person reminded each other person to pay. It keeps them to one a day. */
+export const reminders = pgTable(
+  'reminders',
+  {
+    fromUser: text('from_user')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    toUser: text('to_user')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    sentAt: moment('sent_at').notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.fromUser, table.toUser] })],
 );
 
 /** The picture someone chose instead of the one from Google. `users.image_url` points to it. */

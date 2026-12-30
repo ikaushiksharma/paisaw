@@ -1,25 +1,18 @@
+import { type Crop, cropSquare } from '@/lib/crop';
 import { PICTURE_SIZE as SIZE } from '@/lib/picture';
 import { callApi } from './api';
+import { toJpeg } from './photo';
 import { sync } from './store';
 
-export class UnreadablePhoto extends Error {}
-
-/** The middle of the photo as a small square JPEG. Drawing it again also drops where it was taken. */
-async function cropPicture(photo: File): Promise<string> {
-  const image = await createImageBitmap(photo, { imageOrientation: 'from-image' });
-  const side = Math.min(image.width, image.height);
-  const canvas = document.createElement('canvas');
-  canvas.width = SIZE;
-  canvas.height = SIZE;
+/** Fills a square canvas with the part of the photo that was chosen. */
+export function drawCrop(canvas: HTMLCanvasElement, photo: ImageBitmap, crop: Crop): void {
   const context = canvas.getContext('2d');
   if (!context) throw new Error('This browser can’t read photos.');
-  // JPEG has no transparency, and would show it as black.
+  const { left, top, side } = cropSquare(photo, crop);
   context.fillStyle = '#fff';
-  context.fillRect(0, 0, SIZE, SIZE);
+  context.fillRect(0, 0, canvas.width, canvas.height);
   context.imageSmoothingQuality = 'high';
-  context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, SIZE, SIZE);
-  image.close();
-  return canvas.toDataURL('image/jpeg', 0.85).replace(/^.*,/, '');
+  context.drawImage(photo, left, top, side, side, 0, 0, canvas.width, canvas.height);
 }
 
 let last: Promise<unknown> = Promise.resolve();
@@ -35,14 +28,18 @@ function inOrder(task: () => Promise<void>): Promise<void> {
  * Unlike changes to a group, this needs internet. The sync brings the new picture into every group. The
  * server refuses it if `userId`, the person on the screen, is no longer the one signed in.
  */
-export const savePicture = (userId: string, photo: File): Promise<void> =>
-  inOrder(async () => {
-    const jpeg = await cropPicture(photo).catch((cause: unknown) => {
-      throw new UnreadablePhoto('This photo could not be read.', { cause });
-    });
+export function savePicture(userId: string, photo: ImageBitmap, crop: Crop): Promise<void> {
+  // Drawn now, because the form lets go of the photo when it closes.
+  const canvas = document.createElement('canvas');
+  canvas.width = SIZE;
+  canvas.height = SIZE;
+  drawCrop(canvas, photo, crop);
+  const jpeg = toJpeg(canvas, 0.85);
+  return inOrder(async () => {
     await callApi('/api/picture', { userId, jpeg }, 'PUT');
     await sync();
   });
+}
 
 /** Goes back to the picture from Google. */
 export const removePicture = (userId: string): Promise<void> =>

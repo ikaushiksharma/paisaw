@@ -11,6 +11,7 @@ import type { Group } from '@/lib/types';
 import { FloatingAddButton } from './AddButton';
 import { BalanceCard } from './BalanceCard';
 import { Balances } from './Balances';
+import { BudgetCard } from './BudgetCard';
 import { ExpenseList } from './ExpenseList';
 import { GroupMenu } from './GroupMenu';
 import { AvatarStack, GroupTile } from './icons';
@@ -80,6 +81,7 @@ export const GroupView = memo(function GroupView({ group, userId, tab }: Props) 
               </Button>
             )}
           </BalanceCard>
+          <BudgetCard group={group} />
           <Segmented label="Show" options={[...TABS]} value={current} onChange={setTab} />
           {current === 'expenses' && <ExpenseList group={group} userId={userId} />}
           {current === 'balances' && <Balances group={group} userId={userId} />}

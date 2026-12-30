@@ -1,14 +1,16 @@
 'use client';
 
 import { type ReactNode, useState } from 'react';
+import { toast } from 'sonner';
 import { closeSheet } from '@/client/navigate';
 import { discard, mayArrive, useStore } from '@/client/store';
-import { draftFromExpense, draftFromRefused } from '@/lib/draft';
+import { draftFromCopy, draftFromExpense, draftFromRefused } from '@/lib/draft';
 import { groupsInUse } from '@/lib/overview';
-import { findMe } from '@/lib/people';
+import { activeMembers, findMe } from '@/lib/people';
 import type { Group, User } from '@/lib/types';
 import { AddExpense } from './AddExpense';
 import { ArchivedGroups } from './ArchivedGroups';
+import { DeleteAccount } from './DeleteAccount';
 import { ExpenseDetails } from './ExpenseDetails';
 import { ExpenseForm } from './ExpenseForm';
 import { GroupSettings } from './GroupSettings';
@@ -19,12 +21,13 @@ import { PictureForm } from './PictureForm';
 import { Refused } from './Refused';
 import { DeleteGroup, LeaveGroup } from './RemoveGroup';
 import { SettleForm } from './SettleForm';
+import { ShareSummary } from './ShareSummary';
 import { Sheet } from './Sheet';
 import { Empty } from './ui';
 import { UpiForm } from './UpiForm';
 
 type Props = { sheet: string | null; groups: Group[]; group: Group | undefined; user: User };
-type Content = { title: string; body: ReactNode };
+type Content = { title: string; body: ReactNode; tall?: boolean };
 
 /** Shows the sheet named in the URL, such as "settings" or "expense.<id>". */
 export function Sheets({ sheet, ...props }: Props) {
@@ -32,20 +35,26 @@ export function Sheets({ sheet, ...props }: Props) {
   const [last, setLast] = useState(sheet);
   if (sheet && sheet !== last) setLast(sheet);
   const name = sheet ?? last ?? '';
-  const { title, body } = useContent(name, props);
+  const { title, body, tall } = useContent(name, props);
   return (
-    <Sheet open={sheet !== null} name={name} title={title}>
+    <Sheet open={sheet !== null} name={name} title={title} tall={tall}>
       {body}
     </Sheet>
   );
 }
+
+const copyAdded = () => {
+  closeSheet();
+  toast.success('Expense added');
+};
 
 function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>): Content {
   const store = useStore();
   const { pending } = store;
   const [name, first, second] = sheet.split('.');
 
-  if (name === 'new-group')
+  // The shortcut on the app's icon opens the expense form, also before there is a group to add it to.
+  if (name === 'new-group' || (name === 'expense' && !first && groups.length === 0))
     return { title: 'New group', body: <NewGroup groups={groups} userId={user.id} /> };
   if (name === 'import') return { title: 'Import from Splitwise', body: <ImportGroup user={user} /> };
   if (name === 'archived') {
@@ -55,6 +64,9 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
     return { title: 'Your UPI ID', body: <UpiForm groups={groups} userId={user.id} /> };
   }
   if (name === 'picture') return { title: 'Your picture', body: <PictureForm user={user} /> };
+  if (name === 'delete-account') {
+    return { title: 'Delete your account?', body: <DeleteAccount groups={groups} userId={user.id} /> };
+  }
   if (name === 'refused') {
     return { title: 'Changes that couldn’t be saved', body: <Refused groups={groups} /> };
   }
@@ -72,7 +84,7 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
         target.expenses.find(({ id }) => id === op.expenseId),
       );
       const body = <ExpenseForm group={target} userId={user.id} draft={draft} onSaved={saved} />;
-      return { title: 'Enter it again', body };
+      return { title: 'Enter it again', body, tall: true };
     }
   }
 
@@ -80,20 +92,24 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
   const target = group ?? choices[0];
   if (name === 'expense' && !first && target) {
     const body = <AddExpense groups={choices} group={target} userId={user.id} canSwitch={!group} />;
-    return { title: 'Add expense', body };
+    return { title: 'Add expense', body, tall: true };
   }
   if (name === 'repeat' && target) {
     const body = (
       <AddExpense groups={choices} group={target} userId={user.id} canSwitch={!group} repeat="month" />
     );
-    return { title: 'Repeating expense', body };
+    return { title: 'Repeating expense', body, tall: true };
   }
 
   const me = group && findMe(group, user.id);
   if (group && me) {
     if (name === 'settings') {
-      return { title: 'Group settings', body: <GroupSettings group={group} groups={groups} me={me} /> };
+      return {
+        title: 'Group settings',
+        body: <GroupSettings group={group} groups={groups} me={me} userId={user.id} />,
+      };
     }
+    if (name === 'summary') return { title: 'Share summary', body: <ShareSummary group={group} /> };
     if (name === 'import-into') {
       return { title: 'Import spreadsheet', body: <ImportInto group={group} user={user} /> };
     }
@@ -104,7 +120,7 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
     }
     if (name === 'settle') {
       const body = <SettleForm groups={groups} group={group} userId={user.id} from={first} to={second} />;
-      return { title: 'Settle up', body };
+      return { title: 'Settle up', body, tall: true };
     }
     const expense = group.expenses.find(({ id }) => id === first);
     if (expense && !expense.deleted) {
@@ -112,6 +128,7 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
         return {
           title: 'Payment',
           body: <SettleForm groups={groups} group={group} userId={user.id} payment={expense} />,
+          tall: true,
         };
       }
       if (name === 'edit') {
@@ -119,7 +136,13 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
         const body = (
           <ExpenseForm group={group} userId={user.id} draft={draft} editing onSaved={closeSheet} />
         );
-        return { title: 'Edit expense', body };
+        return { title: 'Edit expense', body, tall: true };
+      }
+      if (name === 'copy') {
+        const people = activeMembers(group).map(({ id }) => id);
+        const draft = draftFromCopy(expense, me.id, people);
+        const body = <ExpenseForm group={group} userId={user.id} draft={draft} onSaved={copyAdded} />;
+        return { title: 'Duplicate expense', body, tall: true };
       }
       return {
         title: 'Expense',

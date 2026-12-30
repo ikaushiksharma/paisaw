@@ -78,6 +78,10 @@ export function transfers(group: Group): Transfer[] {
   return list.toSorted((a, b) => b.amount - a.amount);
 }
 
+/** Everything the group spent. Payments between people are not spending. */
+export const totalSpent = (group: Group): number =>
+  active(group).reduce((sum, { kind, amount }) => (kind === 'payment' ? sum : sum + amount), 0);
+
 /** Spending by category, largest first. Payments between people are not spending. */
 export function categoryTotals(group: Group, memberId: string | null) {
   const totals = new Map<string, { total: number; mine: number }>();

@@ -4,6 +4,7 @@ import { Clock, MessageCircle, Repeat } from 'lucide-react';
 import { memo } from 'react';
 import { openSheet } from '@/client/navigate';
 import { findMe, objectName, payerText } from '@/lib/people';
+import { confirmationOf } from '@/lib/payments';
 import type { Expense, Group } from '@/lib/types';
 import { CategoryTile, PaymentTile } from './icons';
 import { balanceColor, Money, rowClass } from './ui';
@@ -54,7 +55,13 @@ export const ExpenseRow = memo(function ExpenseRow(props: Props) {
           )}
         </span>
         <span className="block truncate text-sm text-quiet">
-          {showGroup ? group.name : payment ? 'Payment' : `${payer} paid`}
+          {showGroup
+            ? group.name
+            : payment
+              ? confirmationOf(expense)
+                ? 'Payment, arrived'
+                : 'Payment'
+              : `${payer} paid`}
         </span>
       </span>
       <span className="shrink-0 text-end">

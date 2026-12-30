@@ -3,8 +3,10 @@ import { after, beforeEach, test } from 'node:test';
 import { sql } from 'drizzle-orm';
 import { openLocalDb } from '../db/local.ts';
 import { users } from '../db/schema.ts';
+import { applyOp } from '../lib/apply.ts';
 import { netBalances } from '../lib/balances.ts';
-import type { OpInput, OpOf } from '../lib/ops.ts';
+import { paymentOp } from '../lib/draft.ts';
+import type { Op, OpInput, OpOf } from '../lib/ops.ts';
 import type { Group, User } from '../lib/types.ts';
 import { acceptInvite, readInvite } from './invites.ts';
 import { addDueExpenses } from './repeat.ts';
@@ -394,4 +396,101 @@ test('nothing after deleting a group brings it back', async () => {
     op({ type: 'group.create', groupId, name: 'Again', icon: '🏠', currency: 'INR', memberId: ashaId }),
   );
   assert.deepEqual(errors, [null, 'This group was deleted.']);
+});
+
+test('the person who made the group can’t be removed from it', async () => {
+  await raviJoins();
+  const remove = (memberId: string) => op({ type: 'member.remove', groupId, memberId });
+  const refused = 'The person who made the group can’t be removed from it.';
+  assert.deepEqual(await send(ravi, remove(ashaId)), [refused]);
+  assert.deepEqual(await send(asha, remove(ashaId)), [refused]);
+  assert.deepEqual(await send(ravi, remove(raviId)), [null], 'anyone else can still leave');
+  assert.deepEqual(await send(asha, op({ type: 'group.delete', groupId })), [null]);
+});
+
+test('no one can be renamed to a name someone else has', async () => {
+  const rename = (name: string) => op({ type: 'member.rename', groupId, memberId: raviId, name });
+  assert.deepEqual(await send(asha, rename('asha')), ['There is already a asha in this group.']);
+  assert.deepEqual(await send(asha, rename('RAVI'), rename('Ravi K')), [null, null], 'their own is fine');
+  const meera = { type: 'member.add', groupId, memberId: crypto.randomUUID(), name: 'Ravi', userId: null };
+  assert.deepEqual(await send(asha, op(meera as OpInput)), [null], 'a name that was given up is free');
+});
+
+test('undoing a deletion keeps the series, also when the date changes in between', async () => {
+  const id = crypto.randomUUID();
+  await send(asha, dinner(id, { date: '2099-01-01', repeat: 'month' }));
+  const group = await read(asha);
+  const repeatAfter = (deletedAt: string, restoredAt: string) => {
+    const target = { groupId, expenseId: id };
+    const gone = applyOp(group, op({ type: 'expense.delete', ...target, baseRev: 1 }) as Op, asha, deletedAt);
+    const back = op({ type: 'expense.restore', ...target, baseRev: 2 }) as Op;
+    return applyOp(gone, back, asha, restoredAt)?.expenses[0]?.repeat;
+  };
+  assert.equal(repeatAfter('2026-12-29T23:59:58.000Z', '2026-12-30T00:00:03.000Z'), 'month');
+  assert.equal(repeatAfter('2026-12-29T10:00:00.000Z', '2026-12-31T10:00:00.000Z'), null);
+});
+
+test('editing a payment keeps what the form doesn’t show', async () => {
+  const id = crypto.randomUUID();
+  const spent = { currency: 'USD', amount: 100, rate: 83 } as const;
+  const imported: Partial<OpOf<'expense.save'>> = {
+    kind: 'payment',
+    description: 'Paying back Goa',
+    amount: 8300,
+    category: 'other',
+    note: 'Cash at the airport',
+    spent,
+    payers: [{ memberId: raviId, value: 8300 }],
+    entries: [{ memberId: ashaId, value: 1 }],
+  };
+  assert.deepEqual(await send(asha, dinner(id, imported)), [null]);
+  const load = async () => (await read(asha)).expenses.find((expense) => expense.id === id);
+  const edit = async (change: { amount: number; date: string }) => {
+    const target = { groupId, expenseId: id, from: raviId, to: ashaId };
+    assert.deepEqual(await send(asha, op(paymentOp({ ...target, ...change }, await load()))), [null]);
+    return load();
+  };
+
+  const same = await edit({ amount: 8300, date: '2026-12-28' });
+  assert.deepEqual(same?.events, [], 'saving it unchanged changes nothing');
+  const moved = await edit({ amount: 8300, date: '2026-12-27' });
+  assert.deepEqual(
+    [moved?.description, moved?.note, moved?.spent, moved?.date],
+    ['Paying back Goa', 'Cash at the airport', spent, '2026-12-27'],
+  );
+  const more = await edit({ amount: 9000, date: '2026-12-27' });
+  assert.deepEqual([more?.note, more?.spent, more?.amount], ['Cash at the airport', null, 9000]);
+});
+
+const setSplit = (split: OpOf<'group.setSplit'>['split']) => op({ type: 'group.setSplit', groupId, split });
+
+test('a group’s own split is saved for everyone, and refused when it doesn’t add up', async () => {
+  await raviJoins();
+  const split = (value: number, method: 'percent' | 'shares' = 'percent', memberId = raviId) => ({
+    method,
+    entries: [
+      { memberId: ashaId, value: 60_00 },
+      { memberId, value },
+    ],
+  });
+  const changed = 'The people in this group have changed. Try again.';
+  assert.deepEqual(await send(ravi, setSplit(split(40_00))), [null]);
+  assert.deepEqual((await read(asha)).defaultSplit, split(40_00));
+  assert.deepEqual(await send(ravi, setSplit(split(30_00))), ['The percentages must add up to 100%.']);
+  assert.deepEqual(await send(ravi, setSplit(split(1, 'shares', crypto.randomUUID()))), [changed]);
+  assert.deepEqual(await send(asha, setSplit(split(1, 'shares', ashaId))), [changed], 'listed twice');
+  assert.deepEqual((await read(asha)).defaultSplit, split(40_00), 'refused ones change nothing');
+  assert.deepEqual(await send(asha, setSplit(null)), [null]);
+  assert.equal((await read(asha)).defaultSplit, null);
+});
+
+const setBudget = (budget: number | null) => op({ type: 'group.setBudget', groupId, budget });
+
+test('a budget is set, kept through other changes, and taken off again', async () => {
+  assert.deepEqual(await send(asha, setBudget(50_000_00)), [null]);
+  await send(asha, op({ type: 'group.update', groupId, name: 'Goa 2', icon: '🏖️', simplify: false }));
+  assert.equal((await read(asha)).budget, 50_000_00);
+  assert.deepEqual(await send(asha, setBudget(0)), ['This change could not be read.']);
+  assert.deepEqual(await send(asha, setBudget(null)), [null]);
+  assert.equal((await read(asha)).budget, null);
 });

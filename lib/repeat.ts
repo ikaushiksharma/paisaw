@@ -31,6 +31,7 @@ export function addDueCopies(expense: Expense, today: string, now: string): Expe
       id: crypto.randomUUID(),
       date,
       repeat: null,
+      photoId: null,
       events: [],
       rev: 1,
       createdAt: now,

@@ -16,6 +16,7 @@ function eventText(event: ExpenseEvent, currency: string): string {
   if (event.kind === 'edit') {
     return `changed ${changesText(event.changes, currency)}`;
   }
+  if (event.kind === 'confirm') return 'got this payment';
   return event.kind === 'delete' ? 'deleted this' : 'brought this back';
 }
 

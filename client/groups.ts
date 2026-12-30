@@ -36,12 +36,19 @@ export async function unarchive(group: Group): Promise<void> {
   if (await setArchived(group, false)) toast.success(`${group.name} is back in your groups`);
 }
 
-export function download(group: Group): void {
-  // The mark at the start tells Excel that the text is UTF-8.
-  const url = URL.createObjectURL(new Blob(['\uFEFF', groupToCsv(group)], { type: 'text/csv' }));
+export const fileName = (group: Group, extension: string) =>
+  `${group.name.replaceAll(/[^\p{L}\p{N} -]/gu, '').trim() || 'group'} ${today()}.${extension}`;
+
+export function saveFile(file: Blob, name: string): void {
+  const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `${group.name.replaceAll(/[^\p{L}\p{N} -]/gu, '').trim() || 'group'} ${today()}.csv`;
+  link.download = name;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+export function download(group: Group): void {
+  // The mark at the start tells Excel that the text is UTF-8.
+  saveFile(new Blob(['\uFEFF', groupToCsv(group)], { type: 'text/csv' }), fileName(group, 'csv'));
 }

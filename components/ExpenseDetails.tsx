@@ -1,6 +1,6 @@
 'use client';
 
-import { Pencil, Repeat, Trash2 } from 'lucide-react';
+import { Copy, Pencil, Repeat, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { closeSheet, openSheet } from '@/client/navigate';
 import { categoryLabel } from '@/lib/categories';
@@ -9,6 +9,7 @@ import { nameOf } from '@/lib/people';
 import { nextDate } from '@/lib/repeat';
 import type { Expense, Group } from '@/lib/types';
 import { Activity } from './Activity';
+import { BillPhoto } from './BillPhoto';
 import { Avatar, CategoryTile } from './icons';
 import { REPEAT_NAMES } from './MoreOptions';
 import { BigMoney, Button, FormActions, Money } from './ui';
@@ -102,6 +103,8 @@ export function ExpenseDetails({
 
       {expense.note && <p className="rounded-2xl bg-sunken px-4 py-3 whitespace-pre-wrap">{expense.note}</p>}
 
+      <BillPhoto expense={expense} userId={userId} />
+
       {expense.repeat && (
         <p className="flex items-center gap-2 text-sm">
           <Repeat className="size-4 shrink-0 text-quiet" aria-hidden />
@@ -113,8 +116,18 @@ export function ExpenseDetails({
       <Activity group={group} userId={userId} expense={expense} />
 
       <FormActions error={error}>
-        <Button look="danger" disabled={saving} onClick={() => void remove()}>
-          <Trash2 className="size-4" aria-hidden /> Delete
+        <Button
+          look="danger"
+          aria-label="Delete"
+          title="Delete"
+          disabled={saving}
+          onClick={() => void remove()}
+          className="px-3.5!"
+        >
+          <Trash2 className="size-4" aria-hidden />
+        </Button>
+        <Button className="flex-1" onClick={() => openSheet(`copy.${expense.id}`)}>
+          <Copy className="size-4" aria-hidden /> Duplicate
         </Button>
         <Button className="flex-1" onClick={() => openSheet(`edit.${expense.id}`)}>
           <Pencil className="size-4" aria-hidden /> Edit

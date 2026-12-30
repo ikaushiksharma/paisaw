@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Db } from '../db/client.ts';
-import { appliedOps, groups, members } from '../db/schema.ts';
+import { appliedOps, billPhotos, expenses, groups, members } from '../db/schema.ts';
 import { applyOp } from '../lib/apply.ts';
 import { type Notice, noticesFor } from '../lib/notices.ts';
 import { type Op, type OpResult, opSchema, type SyncResponse } from '../lib/ops.ts';
@@ -184,16 +184,21 @@ async function persist(
       .update(groups)
       .set({ deletedAt: sql`now()` })
       .where(eq(groups.id, groupId));
+    // Nobody can open them any more, and they are most of what a group takes up.
+    const gone = tx.select({ id: expenses.id }).from(expenses).where(eq(expenses.groupId, groupId));
+    await tx.delete(billPhotos).where(inArray(billPhotos.expenseId, gone));
     return;
   }
   if (before) {
-    const { name, icon, simplify } = after;
+    const { name, icon, simplify, defaultSplit, budget } = after;
     await tx
       .update(groups)
       .set({
         name,
         icon,
         simplify,
+        defaultSplit,
+        budget,
         version: sql`${groups.version} + 1`,
         ...(newInvite && { inviteCode: newInviteCode() }),
       })

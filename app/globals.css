@@ -170,7 +170,7 @@
   z-index: 40;
   background: #000;
   opacity: calc(0.4 * (1 - var(--drawer-swipe-progress, 0)));
-  transition: opacity 350ms var(--ease-drawer);
+  transition: opacity 300ms var(--ease-drawer);
 }
 .sheet-view {
   position: fixed;
@@ -186,13 +186,43 @@
   width: 100%;
   max-width: 29rem;
   max-height: calc(100dvh - 2.5rem);
+  /* The part behind the keyboard, which the drawer measures. What is above it stays in view. */
+  padding-bottom: var(--drawer-keyboard-inset, 0px);
   overflow: hidden;
   border-radius: 1.75rem 1.75rem 0 0;
   outline: none;
   transform: translateY(var(--drawer-swipe-movement-y, 0));
   transition:
-    transform 350ms var(--ease-drawer),
+    transform 300ms var(--ease-drawer),
     opacity 200ms var(--ease-out);
+}
+/* The height never depends on the keyboard or on what is open in the form, so the fields stay where they
+   are. Only the button at the bottom moves, to stay above the keyboard. */
+@media (max-width: 639.98px) {
+  .sheet[data-tall] {
+    --gap: max(0.75rem, env(safe-area-inset-top));
+    height: calc(100dvh - var(--gap));
+    max-height: none;
+  }
+  .sheet[data-tall] .sheet-body {
+    display: flex;
+    flex-direction: column;
+    container: sheet / size;
+  }
+  .sheet[data-tall] .fill {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  .sheet[data-tall] .form-actions {
+    margin-top: auto;
+  }
+  /* On a small phone with the keyboard open, the fields need the room more. */
+  @container sheet (max-height: 20rem) {
+    .form-note {
+      display: none;
+    }
+  }
 }
 .sheet[data-starting-style],
 .sheet[data-ending-style] {

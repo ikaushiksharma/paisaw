@@ -31,7 +31,13 @@ Splitwise, and everyone agrees with the final numbers.
 - Share an invite link. A friend signs in with Google, picks their name from the list, and from then on
   sees the group with its full history. Someone not on the list can join as a new person.
 - People you already share a group with can be added directly, without a new link.
-- Remove a person only when their balance is zero. Their past expenses stay.
+- Remove a person only when their balance is zero. Their past expenses stay. The person who made the group
+  can't be removed, because no one else can delete it.
+- Two people in a group can't be given the same name.
+- **Default split:** a group can start its new expenses with its own percentages or shares, for flatmates who split
+  rent 40/30/30. Each expense can still be split another way, and earlier ones don't change. When someone joins or
+  leaves, nobody has said what they should pay, so new expenses are split equally until it is saved again.
+- **Budget:** a group can have one, and then shows how much is spent and left. Payments between people don't count.
 
 ### Moving from Splitwise
 
@@ -85,8 +91,13 @@ Splitwise, and everyone agrees with the final numbers.
 
 - The form shows each person's share as you type, and what is left to assign.
 - Anyone in the group can edit or delete an expense. Deleted expenses can be restored.
-- **Scan a bill:** a photo fills in the total and the items. It is read on the device and never uploaded. A
+- **Duplicate** starts a new expense with the same people, split, amount and category, dated today. It leaves out
+  comments, history, the note and the repeat, and anyone who is no longer in the group.
+- **Scan a bill:** a photo fills in the total and the items. It is read on the device and not uploaded. A
   price that can't be read for sure is left empty, so a person fills it in.
+- **Attach the bill:** a photo can be kept with an expense, for when someone questions an amount. This is a separate
+  choice from scanning, and needs internet. The browser makes it smaller first, to at most 400 KB, so thousands fit
+  in the free database. Only people in the group can open it, and deleting the group deletes it.
 - **Other currencies:** an expense can be entered in any of 14 currencies. It is converted to the group's
   currency at the day's rate, which can be changed to the one the bank used. Balances stay in one currency.
 - **Comments and history:** each expense keeps who changed what and when, with comments in between.
@@ -106,6 +117,10 @@ Splitwise, and everyone agrees with the final numbers.
 - **Simplify debts**, on by default and set per group: fewer payments, same totals. If A owes B ₹20 and
   B owes C ₹20, A pays C ₹20.
 - **Settle up:** record a full or partial payment. The app records payments; it does not move money.
+- **Remind:** a bell next to anyone who owes you in a group sends them a notification, at most once a day for each
+  person, which the server checks. If it can't reach them, WhatsApp opens with the message filled in.
+- **Share summary**, in the group's menu, makes an image with the total, each person's share and who pays whom. It is
+  drawn on the device, and is downloaded where there is no share menu.
 
 ### Repeating expenses
 
@@ -135,14 +150,25 @@ Splitwise, and everyone agrees with the final numbers.
 - When you owe someone in rupees, Settle up opens your UPI app with the amount filled in. A computer shows a
   QR code to scan.
 - The app can't see whether the payment went through, so you record it afterwards.
+- The person who was paid can tap **Got it** on a recorded payment, and the one who paid is told. This is only
+  information: a payment counts in the balances either way. Changing the amount or the people takes it back.
 
 ### Your picture
 
 - It comes from Google at first. Anyone can choose their own instead from the account menu, and go back.
-- The browser crops the middle of the photo to a small square and sends only that. It needs internet.
+- Drag the photo and zoom in to choose the part to use, also from the keyboard. The browser sends only that part, as
+  a small square. It needs internet.
 - It is kept in the database, at about 20 KB a person, so there is no file storage to set up.
 - Only that person and those in a group that shows it can open it. Leaving the last such group ends that, apart
   from copies a browser already has.
+
+### Deleting your account
+
+- From the account menu. It first shows what is not settled, but doesn't stop anyone from leaving.
+- The login, email address, picture, UPI ID and notifications are deleted at once.
+- In groups with others, the person stays as a name without an account, so that every balance still adds up. If they
+  come back, the invite link lets them pick that name again.
+- A group they made passes to whoever has been in it longest. Groups no one else has joined are deleted.
 
 ### Look
 
@@ -153,7 +179,8 @@ Splitwise, and everyone agrees with the final numbers.
   the same as the colour.
 - Categories share five colours, checked for colour blindness, used the same in icons and charts.
 - It has to look full with one friend and four expenses, not only with a year of data.
-- Phones get a floating Add button and sheets that swipe away. Wide screens get a sidebar with all groups,
+- Phones get a floating Add button and sheets that swipe away. The one for an expense takes the whole height, so
+  the fields stay where they are when the keyboard comes or goes, and the button stays above it. Wide screens get a sidebar with all groups,
   and who pays whom next to the expenses.
 
 ### Categories
@@ -166,6 +193,8 @@ Splitwise, and everyone agrees with the final numbers.
 ### Offline
 
 - The app installs to the home screen from the browser and opens with no internet.
+- On Android and computers, a long press or right click on its icon offers **Add expense**. iPhones don't have this
+  for web apps.
 - Adding, editing, deleting and settling all work offline. Changes are kept in the browser's database
   (IndexedDB), balances update at once, and waiting items are marked.
 - Changes are sent when the connection returns and the app is open.
@@ -227,10 +256,10 @@ the server runs the request once more. Changes already saved are skipped, so not
 
 ### Data
 
-`users` · `groups` (currency, simplify, invite code, version) · `members` (name, linked user if joined) ·
+`users` · `groups` (currency, simplify, default split, budget, invite code, version) · `members` (name, linked user if joined) ·
 `expenses` (amount, category, date, split method, revision, deleted time; a payment is an expense of kind
 "payment") · `expense_shares` (per person: paid, owed, what was typed) ·
-`expense_events` (comments and edits) · `applied_ops` · `pictures` · `sessions`, `accounts` and
+`expense_events` (comments and edits) · `applied_ops` · `pictures` · `bill_photos` · `reminders` · `sessions`, `accounts` and
 `verifications` for the login
 
 ### Access

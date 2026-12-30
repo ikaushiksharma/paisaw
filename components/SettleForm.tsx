@@ -6,12 +6,15 @@ import { toast } from 'sonner';
 import { closeSheet } from '@/client/navigate';
 import { transfers } from '@/lib/balances';
 import { today } from '@/lib/dates';
+import { paymentOp } from '@/lib/draft';
 import { currencyDigits, parseDecimal, toDecimal } from '@/lib/money';
+import { payerOf, receiverOf } from '@/lib/payments';
 import { findMe, nameOf } from '@/lib/people';
 import type { Expense, Group, Member } from '@/lib/types';
 import { findUpi, upiLink } from '@/lib/upi';
 import { AmountInput } from './AmountInput';
 import { Avatar } from './icons';
+import { Arrived } from './Arrived';
 import { PayByUpi } from './PayByUpi';
 import { Button, buttonClass, Field, fieldClass, FormActions, IconButton, selectClass } from './ui';
 import { useSave } from './useSave';
@@ -31,12 +34,14 @@ function suggest(group: Group, userId: string, from?: string, to?: string) {
 export function SettleForm({ groups, group, userId, from, to, payment }: Props) {
   const digits = currencyDigits(group.currency);
   const [expenseId] = useState(() => payment?.id ?? crypto.randomUUID());
-  const [baseRev] = useState(payment?.rev ?? 0);
+  // As it was when this opened. If a friend changes it meanwhile, saving is refused.
+  const [before] = useState(payment);
+  const baseRev = before?.rev ?? 0;
   const [start] = useState(() =>
     payment
       ? {
-          from: payment.shares.find((share) => share.paid > 0)?.memberId ?? '',
-          to: payment.shares.find((share) => share.owed > 0)?.memberId ?? '',
+          from: payerOf(payment),
+          to: receiverOf(payment),
           amount: payment.amount,
         }
       : suggest(group, userId, from, to),
@@ -67,24 +72,9 @@ export function SettleForm({ groups, group, userId, from, to, payment }: Props) 
     const amount = parseDecimal(amountText, digits) ?? 0;
     if (amount <= 0) return setError('Enter the amount.');
     if (payer === receiver) return setError('Choose two different people.');
-    const done = await save({
-      type: 'expense.save',
-      groupId: group.id,
-      expenseId,
-      baseRev,
-      kind: 'payment',
-      description: 'Payment',
-      amount,
-      category: 'other',
-      date,
-      note: '',
-      method: 'exact',
-      repeat: null,
-      items: null,
-      spent: null,
-      payers: [{ memberId: payer, value: amount }],
-      entries: [{ memberId: receiver, value: amount }],
-    });
+    const done = await save(
+      paymentOp({ groupId: group.id, expenseId, from: payer, to: receiver, amount, date }, before),
+    );
     if (!done) return undefined;
     closeSheet();
     if (!payment) toast.success('Payment recorded');
@@ -104,7 +94,8 @@ export function SettleForm({ groups, group, userId, from, to, payment }: Props) 
   };
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} className="space-y-5">
+    <form noValidate onSubmit={(event) => void submit(event)} className="fill space-y-5">
+      {payment && <Arrived group={group} userId={userId} payment={payment} />}
       {!start && <p className="text-quiet">Everyone is settled up, but you can still record a payment.</p>}
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-1.5">
         <PersonSelect label="Who paid" value={payer} onChange={setPayer} {...choices} />

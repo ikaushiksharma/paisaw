@@ -30,7 +30,9 @@ export type Change = {
 
 /** Something that happened to an expense after it was added. The ID is that of the change that made it. */
 export type ExpenseEvent = { id: string; memberId: string; at: string } & (
-  { kind: 'comment'; text: string } | { kind: 'edit'; changes: Change[] } | { kind: 'delete' | 'restore' }
+  | { kind: 'comment'; text: string }
+  | { kind: 'edit'; changes: Change[] }
+  | { kind: 'delete' | 'restore' | 'confirm' }
 );
 
 export type Expense = {
@@ -47,6 +49,8 @@ export type Expense = {
   /** The bill, line by line, when it was split that way. */
   items: Item[] | null;
   spent: Spent | null;
+  /** The photo of the bill, if someone attached one. It is kept on the server only. */
+  photoId: string | null;
   /** Oldest first. */
   events: ExpenseEvent[];
   /** Set only on the newest expense of a series. */
@@ -74,12 +78,25 @@ export type Member = {
   archived: boolean;
 };
 
+/**
+ * How new expenses start out split. Everyone who was in the group when it was saved is listed, with 0 for
+ * those left out, so that it shows when people have joined or left since.
+ */
+export type DefaultSplit = {
+  method: 'percent' | 'shares';
+  entries: { memberId: string; value: number }[];
+};
+
 export type Group = {
   id: string;
   name: string;
   icon: string;
   currency: string;
   simplify: boolean;
+  /** Null for an equal split. */
+  defaultSplit: DefaultSplit | null;
+  /** What the group means to spend at most, if it has set that. */
+  budget: number | null;
   ownerId: string;
   /** Null until the server has created the group. */
   inviteCode: string | null;

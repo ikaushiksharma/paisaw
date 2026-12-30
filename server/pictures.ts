@@ -6,38 +6,25 @@ import { groups, members, pictures, users } from '../db/schema.ts';
 import { PICTURE_SIZE, pictureUrl } from '../lib/picture.ts';
 import { RuleError } from '../lib/split.ts';
 import type { User } from '../lib/types.ts';
+import { jpegSchema, readJpeg } from './jpeg.ts';
 import { checkSameUser } from './same-user.ts';
 
 /** The browser sends about 20 KB. This leaves room for a busy photo, and none for anything else. */
 const MAX_BYTES = 100_000;
 
-/** Reads every pixel, because a file can start like a JPEG and be cut short or be something else. */
-async function isPicture(data: Buffer): Promise<boolean> {
-  const { default: sharp } = await import('sharp');
-  try {
-    const image = sharp(data, { failOn: 'warning', limitInputPixels: PICTURE_SIZE ** 2 });
-    const { format, width, height } = await image.metadata();
-    if (format !== 'jpeg' || width !== PICTURE_SIZE || height !== PICTURE_SIZE) return false;
-    await image.raw().toBuffer();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 const removalSchema = z.object({ userId: z.string() });
 const pictureSchema = removalSchema.extend({
-  jpeg: z.base64().max(Math.ceil(MAX_BYTES / 3) * 4),
+  jpeg: jpegSchema(MAX_BYTES),
 });
+
+const isSquare = (width: number, height: number) => width === PICTURE_SIZE && height === PICTURE_SIZE;
 
 /** Checks what the browser sent, then saves it. */
 export async function changePicture(db: Db, user: User, body: unknown): Promise<string> {
   const { data } = pictureSchema.safeParse(body);
   if (data) checkSameUser(user, data.userId);
-  const jpeg = Buffer.from(data?.jpeg ?? '', 'base64');
-  if (jpeg.length > MAX_BYTES || !(await isPicture(jpeg))) {
-    throw new RuleError('This picture can’t be used. Try another one.');
-  }
+  const jpeg = await readJpeg(data?.jpeg, { bytes: MAX_BYTES, pixels: PICTURE_SIZE ** 2, fits: isSquare });
+  if (!jpeg) throw new RuleError('This picture can’t be used. Try another one.');
   return savePicture(db, user.id, jpeg);
 }
 

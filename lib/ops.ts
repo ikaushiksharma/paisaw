@@ -29,6 +29,20 @@ export const opSchema = z.discriminatedUnion('type', [
     memberId: id,
   }),
   z.object({ ...base, ...details, type: z.literal('group.update'), simplify: z.boolean() }),
+  z.object({
+    ...base,
+    type: z.literal('group.setSplit'),
+    split: z
+      .object({
+        method: z.enum(['percent', 'shares']),
+        entries: z
+          .array(z.object({ memberId: id, value: money }))
+          .min(1)
+          .max(100),
+      })
+      .nullable(),
+  }),
+  z.object({ ...base, type: z.literal('group.setBudget'), budget: money.min(1).nullable() }),
   z.object({ ...base, type: z.literal('group.archive'), archived: z.boolean() }),
   z.object({ ...base, type: z.literal('group.delete') }),
   z.object({ ...base, type: z.literal('group.resetInvite') }),
@@ -70,6 +84,7 @@ export const opSchema = z.discriminatedUnion('type', [
   }),
   z.object({ ...base, ...revision, type: z.literal('expense.delete') }),
   z.object({ ...base, ...revision, type: z.literal('expense.restore') }),
+  z.object({ ...base, ...revision, type: z.literal('payment.confirm') }),
   z.object({
     ...base,
     type: z.literal('comment.add'),
