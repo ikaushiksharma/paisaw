@@ -17,5 +17,13 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
+    // From a long press on the app's icon. iPhones don't have this for web apps.
+    shortcuts: [
+      {
+        name: 'Add expense',
+        url: '/app?sheet=expense',
+        icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+      },
+    ],
   };
 }
