@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Privacy' };
 const PARTS = [
   {
     title: 'What is kept',
-    text: 'Your name, email address and picture from Google, another picture if you choose one, your UPI ID if you add one, and the groups, people, expenses and comments you enter. They are in the app’s database so that your group can see them. Your email address is only used to sign you in, and your group doesn’t see it.',
+    text: 'Your name, email address and picture from Google, another picture if you choose one, your UPI ID if you add one, and the groups, people, expenses, comments and photos of bills you add. They are in the app’s database so that your group can see them. Your email address is only used to sign you in, and your group doesn’t see it.',
   },
   {
     title: 'Who can see it',
@@ -16,7 +16,11 @@ const PARTS = [
   },
   {
     title: 'What stays on your device',
-    text: 'A copy of your groups, so that the app opens without internet. Signing out erases it. Photos of bills and files from Splitwise are read on your device and are never uploaded.',
+    text: 'A copy of your groups, so that the app opens without internet. Signing out erases it. When you scan a bill or import a file from Splitwise, it is read on your device and not uploaded. A photo of a bill is only uploaded if you attach it to an expense, and then your group can see it.',
+  },
+  {
+    title: 'Deleting your account',
+    text: 'You can do this from the account menu. It deletes your login, email address, picture and UPI ID, and every group that no one else has joined. In groups with others, your name, expenses and comments stay, because their balances depend on them.',
   },
   {
     title: 'Other services',

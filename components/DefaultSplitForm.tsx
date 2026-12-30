@@ -87,7 +87,10 @@ export function DefaultSplitForm({ group, userId }: { group: Group; userId: stri
                 autoComplete="off"
                 placeholder="0"
                 value={typed[member.id] ?? ''}
-                onChange={(event) => setTyped({ ...typed, [member.id]: event.target.value })}
+                onChange={(event) => {
+                  setError(null);
+                  setTyped({ ...typed, [member.id]: event.target.value });
+                }}
                 className={`${fieldClass} w-24! text-right tabular-nums`}
               />
             </label>
@@ -110,7 +113,11 @@ export function DefaultSplitForm({ group, userId }: { group: Group; userId: stri
           Save split
         </Button>
       )}
-      {error && <Problem>{error}</Problem>}
+      {error && (
+        <div className="mt-2">
+          <Problem>{error}</Problem>
+        </div>
+      )}
     </form>
   );
 }

@@ -20,7 +20,7 @@ export function Arrived({ group, userId, payment }: Props) {
     return (
       <p className="flex items-center justify-center gap-2 text-sm text-plus">
         <CircleCheck className="size-4 shrink-0" aria-hidden />
-        {nameOf(group, confirmed.memberId, userId)} got it, {dayLabel(dayOf(confirmed.at))}
+        {nameOf(group, confirmed.memberId, userId)} got it · {dayLabel(dayOf(confirmed.at))}
       </p>
     );
   }

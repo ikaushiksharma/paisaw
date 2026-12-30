@@ -63,7 +63,7 @@ export function CropPhoto({ photo, crop, onCrop, disabled }: Props) {
         onPointerUp={letGo}
         onPointerCancel={letGo}
         onKeyDown={press}
-        className="size-60 cursor-grab touch-none overflow-hidden rounded-full active:cursor-grabbing"
+        className="size-60 cursor-grab touch-none overflow-hidden rounded-full ring-1 ring-line active:cursor-grabbing"
       >
         <canvas ref={canvas} width={512} height={512} className="size-full" />
       </div>
