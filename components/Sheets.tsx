@@ -10,6 +10,7 @@ import { activeMembers, findMe } from '@/lib/people';
 import type { Group, User } from '@/lib/types';
 import { AddExpense } from './AddExpense';
 import { ArchivedGroups } from './ArchivedGroups';
+import { DeleteAccount } from './DeleteAccount';
 import { ExpenseDetails } from './ExpenseDetails';
 import { ExpenseForm } from './ExpenseForm';
 import { GroupSettings } from './GroupSettings';
@@ -62,6 +63,9 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
     return { title: 'Your UPI ID', body: <UpiForm groups={groups} userId={user.id} /> };
   }
   if (name === 'picture') return { title: 'Your picture', body: <PictureForm user={user} /> };
+  if (name === 'delete-account') {
+    return { title: 'Delete your account?', body: <DeleteAccount groups={groups} userId={user.id} /> };
+  }
   if (name === 'refused') {
     return { title: 'Changes that couldn’t be saved', body: <Refused groups={groups} /> };
   }

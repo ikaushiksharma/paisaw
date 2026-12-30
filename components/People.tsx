@@ -83,7 +83,7 @@ function Person({ group, member, isMe }: { group: Group; member: Member; isMe: b
               {member.name}
               {isMe && ' (you)'}
             </span>
-            {!member.userId && <span className="block text-sm text-quiet">Hasn’t joined yet</span>}
+            {!member.userId && <span className="block text-sm text-quiet">No account here</span>}
           </span>
           <IconButton label={`Rename ${member.name}`} onClick={() => setNewName(member.name)}>
             <Pencil className="size-4" />

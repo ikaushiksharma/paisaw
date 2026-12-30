@@ -1,7 +1,7 @@
 'use client';
 
 import { Popover } from '@base-ui/react/popover';
-import { Camera, IndianRupee, LogOut } from 'lucide-react';
+import { Camera, IndianRupee, LogOut, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { signOut } from '@/client/login';
@@ -78,6 +78,12 @@ export function AccountMenu({ user, signedIn, showName = false }: Props) {
               <LogOut className="size-4" aria-hidden />
               {pending.length > 0 ? 'Sign out anyway' : 'Sign out'}
             </Button>
+            <Popover.Close
+              onClick={() => openSheet('delete-account')}
+              className={`${buttonClass('quiet', 'medium')} w-full justify-start!`}
+            >
+              <Trash2 className="size-4" aria-hidden /> Delete my account
+            </Popover.Close>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
