@@ -2,9 +2,8 @@
 
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { explain } from '@/client/api';
 import { closeSheet, isSheetOpen } from '@/client/navigate';
-import { openPhoto, UnreadablePhoto } from '@/client/photo';
+import { explainPhoto, openPhoto } from '@/client/photo';
 import { removePicture, savePicture } from '@/client/picture';
 import { type Crop, MIDDLE } from '@/lib/crop';
 import { isOwnPicture } from '@/lib/picture';
@@ -43,11 +42,7 @@ export function PictureForm({ user }: { user: User }) {
     try {
       await work();
     } catch (problem) {
-      if (problem instanceof UnreadablePhoto) console.error(problem);
-      const message =
-        problem instanceof UnreadablePhoto
-          ? 'That photo couldn’t be read. Try another one.'
-          : explain(problem);
+      const message = explainPhoto(problem);
       if (isOpen()) setError(message);
       else if (kind === 'saving') toast.error(`Your picture wasn’t changed. ${message}`);
     } finally {

@@ -54,7 +54,7 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
   const [name, first, second] = sheet.split('.');
 
   // The shortcut on the app's icon opens the expense form, also before there is a group to add it to.
-  if (name === 'new-group' || (name === 'expense' && groups.length === 0))
+  if (name === 'new-group' || (name === 'expense' && !first && groups.length === 0))
     return { title: 'New group', body: <NewGroup groups={groups} userId={user.id} /> };
   if (name === 'import') return { title: 'Import from Splitwise', body: <ImportGroup user={user} /> };
   if (name === 'archived') {

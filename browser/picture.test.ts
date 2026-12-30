@@ -1,18 +1,14 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { after, afterEach, before, beforeEach, test } from 'node:test';
-import { type BrowserContext, type Browser, chromium, type Page, type Route } from 'playwright-core';
+import { after, afterEach, beforeEach, test } from 'node:test';
+import type { BrowserContext, Page, Route } from 'playwright-core';
 import sharp from 'sharp';
+import { startApp } from './start.ts';
 
-/** Runs the built app in Chrome, or in the browser at BROWSER_PATH. Every API answer is made up here, so it needs no database or login. */
-const PORT = 4361;
-const SITE = `http://localhost:${PORT}`;
+const { site: SITE, browser, stop } = await startApp(4361);
 const GOOGLE = '/icon-192.png';
 const me = { id: 'asha', name: 'Asha' };
 const groupId = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
-const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--port', `${PORT}`]);
-let browser: Browser;
 let context: BrowserContext;
 let page: Page;
 let imageUrl: string;
@@ -71,19 +67,7 @@ async function api(route: Route) {
   return route.fulfill({ status: 404, body: '' });
 }
 
-before(async () => {
-  for (let tries = 0; !(await fetch(`${SITE}/app`).catch(() => null))?.ok; tries += 1) {
-    assert.ok(tries < 100, 'The app didn’t start. Run npm run build first.');
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  const { BROWSER_PATH: executablePath } = process.env;
-  browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
-});
-
-after(async () => {
-  await browser?.close();
-  server.kill();
-});
+after(stop);
 
 beforeEach(async () => {
   imageUrl = GOOGLE;

@@ -1,8 +1,12 @@
 import { PHOTO_BYTES, PHOTO_SIDE } from '@/lib/photo';
-import { callApi } from './api';
+import { callApi, explain } from './api';
 import { sync } from './store';
 
-export class UnreadablePhoto extends Error {}
+class UnreadablePhoto extends Error {}
+
+/** What to tell someone when a photo wasn't saved. */
+export const explainPhoto = (problem: unknown): string =>
+  problem instanceof UnreadablePhoto ? 'That photo couldn’t be read. Try another one.' : explain(problem);
 
 /** Opens a photo the right way up. */
 export const openPhoto = (photo: File): Promise<ImageBitmap> =>

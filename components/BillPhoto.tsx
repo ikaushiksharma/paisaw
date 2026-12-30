@@ -2,8 +2,7 @@
 
 import { ImagePlus, X } from 'lucide-react';
 import { type ChangeEvent, useRef, useState } from 'react';
-import { explain } from '@/client/api';
-import { attachPhoto, detachPhoto, UnreadablePhoto } from '@/client/photo';
+import { attachPhoto, detachPhoto, explainPhoto } from '@/client/photo';
 import { useStore } from '@/client/store';
 import { photoUrl } from '@/lib/photo';
 import type { Expense } from '@/lib/types';
@@ -16,6 +15,8 @@ export function BillPhoto({ expense, userId }: { expense: Expense; userId: strin
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Asked first, because it goes for everyone and there is no way back. */
+  const [removing, setRemoving] = useState(false);
   // It goes to the server by itself, which has to know the expense first.
   const waiting = pending.some(
     ({ op, error: refused }) => !refused && 'expenseId' in op && op.expenseId === expense.id,
@@ -27,11 +28,7 @@ export function BillPhoto({ expense, userId }: { expense: Expense; userId: strin
     try {
       await work;
     } catch (problem) {
-      setError(
-        problem instanceof UnreadablePhoto
-          ? 'That photo couldn’t be read. Try another one.'
-          : explain(problem),
-      );
+      setError(explainPhoto(problem));
     } finally {
       setBusy(false);
     }
@@ -61,12 +58,28 @@ export function BillPhoto({ expense, userId }: { expense: Expense; userId: strin
           <IconButton
             label="Remove the photo of the bill"
             disabled={busy || !signedIn}
-            onClick={() => void run(detachPhoto(userId, expense.id))}
+            onClick={() => setRemoving(true)}
             className="absolute top-2 right-2 size-9! bg-raised text-ink shadow-sm"
           >
             <X className="size-4" />
           </IconButton>
         </div>
+        {removing && (
+          <div className="mt-2 flex items-center gap-2">
+            <p className="min-w-0 flex-1 text-sm">Remove it for everyone?</p>
+            <Button size="small" disabled={busy} onClick={() => setRemoving(false)}>
+              Keep
+            </Button>
+            <Button
+              size="small"
+              look="danger"
+              disabled={busy}
+              onClick={() => void run(detachPhoto(userId, expense.id)).then(() => setRemoving(false))}
+            >
+              Remove
+            </Button>
+          </div>
+        )}
         {error && <Problem>{error}</Problem>}
       </section>
     );

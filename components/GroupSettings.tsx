@@ -19,7 +19,9 @@ export function GroupSettings({ group, groups, me, userId }: Props) {
   const savedBudget = group.budget ? toDecimal(group.budget, digits) : '';
   const [name, setName] = useState(group.name);
   const [icon, setIcon] = useState(group.icon);
-  const [budgetText, setBudgetText] = useState(savedBudget);
+  /** Null until it is typed in, so that a budget a friend sets meanwhile isn't undone by saving a new name. */
+  const [typedBudget, setTypedBudget] = useState<string | null>(null);
+  const budgetText = typedBudget ?? savedBudget;
   const { save, saving, error, setError } = useSave();
   const renamed = name.trim() !== group.name || icon !== group.icon;
   const newBudget = budgetText.trim() !== savedBudget;
@@ -36,7 +38,7 @@ export function GroupSettings({ group, groups, me, userId }: Props) {
     // Zero is no budget, the same as leaving it empty.
     if (newBudget) changes.push({ type: 'group.setBudget', groupId: group.id, budget: budget || null });
     if (!(await save(...changes))) return undefined;
-    setBudgetText(budget ? toDecimal(budget, digits) : '');
+    setTypedBudget(null);
     toast.success('Group updated');
     return undefined;
   };
@@ -53,7 +55,7 @@ export function GroupSettings({ group, groups, me, userId }: Props) {
             autoComplete="off"
             placeholder="No budget"
             value={budgetText}
-            onChange={(event) => setBudgetText(event.target.value)}
+            onChange={(event) => setTypedBudget(event.target.value)}
             className={fieldClass}
           />
         </Field>

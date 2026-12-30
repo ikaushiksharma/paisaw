@@ -40,7 +40,7 @@ export function RemindButton({ group, userId, person, amount }: Props) {
       if (sent) toast.success(`${person.name} was reminded`);
       else {
         // Browsers only open another app from a tap, so this needs one more.
-        toast(`${person.name} hasn’t turned on notifications`, {
+        toast(`A notification can’t reach ${person.name}`, {
           duration: 10_000,
           action: { label: 'WhatsApp', onClick: openWhatsApp },
         });

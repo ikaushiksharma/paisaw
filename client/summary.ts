@@ -57,7 +57,10 @@ export async function drawSummary(group: Group, summary: Summary): Promise<Blob>
   const days = from === to ? fullDay(from) : `${fullDay(from)} to ${fullDay(to)}`;
   write(days, EDGE, 192, `400 36px ${TEXT}`, 'rgb(255 255 255 / 0.9)');
   write('Total spent', EDGE, 296, `500 36px ${TEXT}`, 'rgb(255 255 255 / 0.9)');
-  write(money(total), EDGE, 412, big, '#fff');
+  context.font = big;
+  // A total too long for the picture is written smaller, because a cut-off one would read as another amount.
+  const size = Math.floor(128 * Math.min(1, inner / context.measureText(money(total)).width));
+  write(money(total), EDGE, 412, `600 ${size}px ${DISPLAY}`, '#fff');
 
   let y = HEAD;
   const section = (title: string) => {
