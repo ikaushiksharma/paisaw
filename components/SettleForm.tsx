@@ -8,11 +8,13 @@ import { transfers } from '@/lib/balances';
 import { today } from '@/lib/dates';
 import { paymentOp } from '@/lib/draft';
 import { currencyDigits, parseDecimal, toDecimal } from '@/lib/money';
+import { payerOf, receiverOf } from '@/lib/payments';
 import { findMe, nameOf } from '@/lib/people';
 import type { Expense, Group, Member } from '@/lib/types';
 import { findUpi, upiLink } from '@/lib/upi';
 import { AmountInput } from './AmountInput';
 import { Avatar } from './icons';
+import { Arrived } from './Arrived';
 import { PayByUpi } from './PayByUpi';
 import { Button, buttonClass, Field, fieldClass, FormActions, IconButton, selectClass } from './ui';
 import { useSave } from './useSave';
@@ -38,8 +40,8 @@ export function SettleForm({ groups, group, userId, from, to, payment }: Props) 
   const [start] = useState(() =>
     payment
       ? {
-          from: payment.shares.find((share) => share.paid > 0)?.memberId ?? '',
-          to: payment.shares.find((share) => share.owed > 0)?.memberId ?? '',
+          from: payerOf(payment),
+          to: receiverOf(payment),
           amount: payment.amount,
         }
       : suggest(group, userId, from, to),
@@ -93,6 +95,7 @@ export function SettleForm({ groups, group, userId, from, to, payment }: Props) 
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="space-y-5">
+      {payment && <Arrived group={group} userId={userId} payment={payment} />}
       {!start && <p className="text-quiet">Everyone is settled up, but you can still record a payment.</p>}
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-1.5">
         <PersonSelect label="Who paid" value={payer} onChange={setPayer} {...choices} />

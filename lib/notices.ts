@@ -1,6 +1,7 @@
 import { changesText } from './history.ts';
 import { formatMoney } from './money.ts';
 import { activeMembers, objectName } from './people.ts';
+import { payerOf, receiverOf } from './payments.ts';
 import type { Expense, ExpenseEvent, Group } from './types.ts';
 
 /** A notification for one person, on every device where they turned them on. */
@@ -49,7 +50,11 @@ export function noticesFor(before: Group | null, after: Group, userId: string, r
   }
 
   return readers.flatMap((reader) =>
-    news.map(({ expense, known, events }) => {
+    news.flatMap(({ expense, known, events: all }) => {
+      // That a payment arrived only matters to the person who sent it.
+      const sentIt = after.members.some(({ id, userId: who }) => id === payerOf(expense) && who === reader);
+      const events = all.filter((event) => event.kind !== 'confirm' || sentIt);
+      if (known && events.length === 0) return [];
       const share = shareText(after, expense, reader);
       const lines = known
         ? events.map((event) => eventText(event, expense, actor, after.currency))
@@ -58,12 +63,14 @@ export function noticesFor(before: Group | null, after: Group, userId: string, r
         lines.push(share);
       }
       const body = lines.filter(Boolean).join('\n');
-      return {
-        userId: reader,
-        title,
-        body: body.length > MAX_LENGTH ? `${body.slice(0, MAX_LENGTH)}…` : body,
-        url: expense.deleted ? groupUrl : `${groupUrl}&sheet=expense.${expense.id}`,
-      };
+      return [
+        {
+          userId: reader,
+          title,
+          body: body.length > MAX_LENGTH ? `${body.slice(0, MAX_LENGTH)}…` : body,
+          url: expense.deleted ? groupUrl : `${groupUrl}&sheet=expense.${expense.id}`,
+        },
+      ];
     }),
   );
 }
@@ -72,8 +79,7 @@ function addedText(group: Group, expense: Expense, reader: string, actor: string
   const amount = formatMoney(expense.amount, group.currency);
   if (repeated) return `${expense.description} repeated: ${amount}`;
   if (expense.kind === 'expense') return `${actor} added ${expense.description}: ${amount}`;
-  const from = expense.shares.find((share) => share.paid > 0)?.memberId ?? '';
-  const to = expense.shares.find((share) => share.owed > 0)?.memberId ?? '';
+  const [from, to] = [payerOf(expense), receiverOf(expense)];
   const payment = `${objectName(group, from, reader)} paid ${objectName(group, to, reader)} ${amount}`;
   return expense.createdBy === from ? payment : `${actor} recorded that ${payment}`;
 }
@@ -92,6 +98,8 @@ function eventText(event: ExpenseEvent, expense: Expense, actor: string, currenc
     }
     case 'delete':
       return `${actor} deleted ${name} (${formatMoney(expense.amount, currency)})`;
+    case 'confirm':
+      return `${actor} got your ${formatMoney(expense.amount, currency)}`;
     case 'restore':
       return `${actor} brought back ${name} (${formatMoney(expense.amount, currency)})`;
   }

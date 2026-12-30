@@ -6,6 +6,7 @@ import { openLocalDb } from '../db/local.ts';
 import { pushSubscriptions, users } from '../db/schema.ts';
 import type { Notice } from '../lib/notices.ts';
 import type { OpInput, OpOf } from '../lib/ops.ts';
+import { confirmationOf } from '../lib/payments.ts';
 import type { User } from '../lib/types.ts';
 import { acceptInvite } from './invites.ts';
 import { removeSubscription, saveSubscription, sendNotices, subscriptionSchema } from './push.ts';
@@ -59,8 +60,8 @@ const dinner = (expenseId: string, change: Partial<OpOf<'expense.save'>> = {}) =
   });
 
 /** Ravi pays Asha. */
-const payment = () =>
-  dinner(crypto.randomUUID(), {
+const payment = (expenseId = crypto.randomUUID()) =>
+  dinner(expenseId, {
     kind: 'payment',
     description: 'Payment',
     amount: 50_000,
@@ -135,6 +136,43 @@ test('a payment says who paid whom', async () => {
     'ravi: Asha recorded that you paid Asha ₹500',
     'meera: Asha recorded that Ravi paid Asha ₹500',
   ]);
+});
+
+test('only the person who paid hears that it arrived, and only the one who was paid can say so', async () => {
+  const expenseId = crypto.randomUUID();
+  const sent = payment(expenseId);
+  await heard(ravi, sent);
+  const confirm = (baseRev: number) => op({ type: 'payment.confirm', groupId, expenseId, baseRev });
+  const load = async () => {
+    const { changed } = await sync(db, asha, { ops: [], known: {} });
+    const found = changed[0]?.expenses.find(({ id }) => id === expenseId);
+    assert.ok(found);
+    return found;
+  };
+  for (const user of [ravi, meera]) {
+    const { results } = await sync(db, user, { ops: [confirm(1)], known: {} });
+    assert.equal(results[0]?.error, 'Only the person who was paid can confirm this.');
+  }
+  assert.equal(confirmationOf(await load()), null);
+  assert.deepEqual(await heard(asha, confirm(1)), ['ravi: Asha got your ₹500']);
+  assert.deepEqual(await heard(asha, confirm(1)), [], 'a second time says nothing new');
+  assert.equal(confirmationOf(await load())?.memberId, ashaId);
+  assert.equal((await load()).rev, 1, 'it doesn’t get in the way of an edit');
+
+  const edit = (baseRev: number, change: Partial<OpOf<'expense.save'>>) => ({
+    ...sent,
+    id: crypto.randomUUID(),
+    baseRev,
+    ...change,
+  });
+  await heard(ravi, edit(1, { note: 'By UPI' }));
+  assert.ok(confirmationOf(await load()), 'a note changes nothing about what arrived');
+  const less = [{ memberId: raviId, value: 40_000 }];
+  const got = [{ memberId: ashaId, value: 40_000 }];
+  await heard(ravi, edit(2, { amount: 40_000, payers: less, entries: got }));
+  assert.equal(confirmationOf(await load()), null, 'another amount has to be confirmed again');
+  const { results } = await sync(db, asha, { ops: [confirm(2)], known: {} });
+  assert.match(results[0]?.error ?? '', /Ravi changed this expense first/, 'she saw the old amount');
 });
 
 test('refused changes, settings and people who left are quiet, and an import is one notification', async () => {

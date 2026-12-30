@@ -5,6 +5,9 @@ const toDay = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}
 /** Today as YYYY-MM-DD in the person's own time zone. */
 export const today = () => toDay(new Date());
 
+/** The day of a moment, in the person's own time zone. */
+export const dayOf = (at: string) => toDay(new Date(at));
+
 const sameYear = new Intl.DateTimeFormat('en-IN', {
   weekday: 'short',
   day: 'numeric',

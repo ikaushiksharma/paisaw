@@ -2,6 +2,7 @@ import { netBalances } from './balances.ts';
 import { checkDefaultSplit } from './default-split.ts';
 import { changesBetween } from './history.ts';
 import type { Op, OpOf } from './ops.ts';
+import { confirmationOf, receiverOf } from './payments.ts';
 import { buildShares, itemEntries, RuleError } from './split.ts';
 import type { Expense, ExpenseEvent, Group, Member, User } from './types.ts';
 
@@ -80,6 +81,18 @@ export function applyOp(group: Group | null, op: Op, user: User, now: string): G
           { id: op.id, memberId: me.id, at: now, kind: deleted ? 'delete' : 'restore' },
         ],
       });
+    }
+    case 'payment.confirm': {
+      // Also refused if it has changed: what arrived may not be what it says now.
+      const payment = currentExpense(group, op.expenseId, op.baseRev);
+      if (payment?.kind !== 'payment') throw new RuleError('This payment no longer exists.');
+      if (receiverOf(payment) !== me.id)
+        throw new RuleError('Only the person who was paid can confirm this.');
+      if (confirmationOf(payment)) return group;
+      return changeEvents(group, op.expenseId, (events) => [
+        ...events,
+        { id: op.id, memberId: me.id, at: now, kind: 'confirm' },
+      ]);
     }
     case 'comment.add':
       return changeEvents(group, op.expenseId, (events) => [

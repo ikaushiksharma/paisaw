@@ -84,6 +84,7 @@ export const opSchema = z.discriminatedUnion('type', [
   }),
   z.object({ ...base, ...revision, type: z.literal('expense.delete') }),
   z.object({ ...base, ...revision, type: z.literal('expense.restore') }),
+  z.object({ ...base, ...revision, type: z.literal('payment.confirm') }),
   z.object({
     ...base,
     type: z.literal('comment.add'),

@@ -17,6 +17,8 @@ function describe(op: Op, group: Group | undefined): string {
         group?.expenses.find((expense) => expense.id === op.expenseId)?.description ?? 'an expense';
       return `${op.type === 'expense.delete' ? 'Deleting' : 'Restoring'} ${name}`;
     }
+    case 'payment.confirm':
+      return 'Confirming a payment';
     case 'comment.add':
       return `Your comment “${op.text}”`;
     case 'comment.delete':

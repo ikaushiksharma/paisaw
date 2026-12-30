@@ -30,7 +30,9 @@ export type Change = {
 
 /** Something that happened to an expense after it was added. The ID is that of the change that made it. */
 export type ExpenseEvent = { id: string; memberId: string; at: string } & (
-  { kind: 'comment'; text: string } | { kind: 'edit'; changes: Change[] } | { kind: 'delete' | 'restore' }
+  | { kind: 'comment'; text: string }
+  | { kind: 'edit'; changes: Change[] }
+  | { kind: 'delete' | 'restore' | 'confirm' }
 );
 
 export type Expense = {
