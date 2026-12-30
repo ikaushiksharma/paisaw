@@ -1,7 +1,7 @@
 import { today } from './dates.ts';
 import type { OpInput, OpOf } from './ops.ts';
 import type { Entry } from './split.ts';
-import type { Expense, Item, Repeat, Spent, SplitMethod } from './types.ts';
+import type { DefaultSplit, Expense, Item, Repeat, Spent, SplitMethod } from './types.ts';
 
 /** What the expense form starts from: a new expense, a saved one, or a change that was refused. */
 export type Draft = {
@@ -20,7 +20,8 @@ export type Draft = {
   entries: Entry[];
 };
 
-export function newDraft(myId: string, memberIds: string[]): Draft {
+/** `split` is the group's own, if it has one that still fits. */
+export function newDraft(myId: string, memberIds: string[], split: DefaultSplit | null = null): Draft {
   return {
     expenseId: crypto.randomUUID(),
     baseRev: 0,
@@ -29,12 +30,14 @@ export function newDraft(myId: string, memberIds: string[]): Draft {
     category: null,
     date: today(),
     note: '',
-    method: 'equal',
+    method: split?.method ?? 'equal',
     repeat: null,
     items: null,
     spent: null,
     payers: [{ memberId: myId, value: 0 }],
-    entries: memberIds.map((memberId) => ({ memberId, value: 1 })),
+    entries:
+      split?.entries.filter(({ value }) => value > 0) ??
+      memberIds.map((memberId) => ({ memberId, value: 1 })),
   };
 }
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { closeSheet } from '@/client/navigate';
 import { type Draft, newDraft } from '@/lib/draft';
+import { splitInUse } from '@/lib/default-split';
 import { activeMembers, findMe } from '@/lib/people';
 import type { Group, Repeat } from '@/lib/types';
 import { ExpenseForm } from './ExpenseForm';
@@ -34,8 +35,9 @@ export function AddExpense({ groups, group: first, userId, canSwitch, inCard = f
   }, [added]);
 
   const day = useToday();
-  // The one on the page stays open for days, so it starts again when the people or the date change.
-  const version = inCard ? `${added} ${day} ${people.join(' ')}` : '';
+  // The one on the page stays open for days, so it starts again when the people, their split or the date change.
+  const split = splitInUse(group);
+  const version = inCard ? `${added} ${day} ${people.join(' ')} ${JSON.stringify(split)}` : '';
 
   return (
     <div ref={box}>
@@ -44,7 +46,7 @@ export function AddExpense({ groups, group: first, userId, canSwitch, inCard = f
         inCard={inCard}
         group={group}
         userId={userId}
-        draft={{ ...newDraft(me, people), repeat: repeat ?? null, ...kept }}
+        draft={{ ...newDraft(me, people, split), repeat: repeat ?? null, ...kept }}
         switcher={
           canSwitch && groups.length > 1
             ? {

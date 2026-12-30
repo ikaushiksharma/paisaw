@@ -44,7 +44,15 @@ function expense(description: string, payer: string, others: string[], amount: n
 
 function group(id: string, members: Member[], expenses: Expense[], currency = 'INR'): Group {
   // Direct debts, so that simplifying doesn't move them to someone else.
-  const rest = { icon: '🏠', simplify: false, ownerId: 'me', inviteCode: null, version: 1 };
+  const rest = {
+    icon: '🏠',
+    simplify: false,
+    ownerId: 'me',
+    inviteCode: null,
+    version: 1,
+    defaultSplit: null,
+    budget: null,
+  };
   return { id, name: id, currency, members, expenses, ...rest };
 }
 

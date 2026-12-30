@@ -15,7 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { Change, ExpenseEvent, Item, Repeat, Spent, SplitMethod } from '../lib/types.ts';
+import type { Change, DefaultSplit, ExpenseEvent, Item, Repeat, Spent, SplitMethod } from '../lib/types.ts';
 
 const money = (name: string) => bigint(name, { mode: 'number' });
 const time = (name: string) => timestamp(name, { withTimezone: true, mode: 'string' });
@@ -98,6 +98,8 @@ export const groups = pgTable('groups', {
   icon: text('icon').notNull(),
   currency: text('currency').notNull(),
   simplify: boolean('simplify').notNull(),
+  defaultSplit: jsonb('default_split').$type<DefaultSplit>(),
+  budget: money('budget'),
   ownerId: text('owner_id')
     .notNull()
     .references(() => users.id),

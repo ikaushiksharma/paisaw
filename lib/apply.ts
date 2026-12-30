@@ -1,4 +1,5 @@
 import { netBalances } from './balances.ts';
+import { checkDefaultSplit } from './default-split.ts';
 import { changesBetween } from './history.ts';
 import type { Op, OpOf } from './ops.ts';
 import { buildShares, itemEntries, RuleError } from './split.ts';
@@ -22,6 +23,11 @@ export function applyOp(group: Group | null, op: Op, user: User, now: string): G
   switch (op.type) {
     case 'group.update':
       return { ...group, name: op.name, icon: op.icon, simplify: op.simplify };
+    case 'group.setSplit':
+      if (op.split) checkDefaultSplit(group, op.split);
+      return { ...group, defaultSplit: op.split };
+    case 'group.setBudget':
+      return { ...group, budget: op.budget };
     case 'group.archive':
       return changeMember(group, me.id, { archived: op.archived });
     case 'group.delete':
@@ -111,6 +117,8 @@ function createGroup(op: OpOf<'group.create'>, user: User): Group {
     icon: op.icon,
     currency: op.currency,
     simplify: true,
+    defaultSplit: null,
+    budget: null,
     ownerId: user.id,
     inviteCode: null,
     version: 0,

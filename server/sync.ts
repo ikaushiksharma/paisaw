@@ -187,13 +187,15 @@ async function persist(
     return;
   }
   if (before) {
-    const { name, icon, simplify } = after;
+    const { name, icon, simplify, defaultSplit, budget } = after;
     await tx
       .update(groups)
       .set({
         name,
         icon,
         simplify,
+        defaultSplit,
+        budget,
         version: sql`${groups.version} + 1`,
         ...(newInvite && { inviteCode: newInviteCode() }),
       })

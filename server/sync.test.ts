@@ -461,3 +461,36 @@ test('editing a payment keeps what the form doesn’t show', async () => {
   const more = await edit({ amount: 9000, date: '2026-12-27' });
   assert.deepEqual([more?.note, more?.spent, more?.amount], ['Cash at the airport', null, 9000]);
 });
+
+const setSplit = (split: OpOf<'group.setSplit'>['split']) => op({ type: 'group.setSplit', groupId, split });
+
+test('a group’s own split is saved for everyone, and refused when it doesn’t add up', async () => {
+  await raviJoins();
+  const split = (value: number, method: 'percent' | 'shares' = 'percent', memberId = raviId) => ({
+    method,
+    entries: [
+      { memberId: ashaId, value: 60_00 },
+      { memberId, value },
+    ],
+  });
+  const changed = 'The people in this group have changed. Try again.';
+  assert.deepEqual(await send(ravi, setSplit(split(40_00))), [null]);
+  assert.deepEqual((await read(asha)).defaultSplit, split(40_00));
+  assert.deepEqual(await send(ravi, setSplit(split(30_00))), ['The percentages must add up to 100%.']);
+  assert.deepEqual(await send(ravi, setSplit(split(1, 'shares', crypto.randomUUID()))), [changed]);
+  assert.deepEqual(await send(asha, setSplit(split(1, 'shares', ashaId))), [changed], 'listed twice');
+  assert.deepEqual((await read(asha)).defaultSplit, split(40_00), 'refused ones change nothing');
+  assert.deepEqual(await send(asha, setSplit(null)), [null]);
+  assert.equal((await read(asha)).defaultSplit, null);
+});
+
+const setBudget = (budget: number | null) => op({ type: 'group.setBudget', groupId, budget });
+
+test('a budget is set, kept through other changes, and taken off again', async () => {
+  assert.deepEqual(await send(asha, setBudget(50_000_00)), [null]);
+  await send(asha, op({ type: 'group.update', groupId, name: 'Goa 2', icon: '🏖️', simplify: false }));
+  assert.equal((await read(asha)).budget, 50_000_00);
+  assert.deepEqual(await send(asha, setBudget(0)), ['This change could not be read.']);
+  assert.deepEqual(await send(asha, setBudget(null)), [null]);
+  assert.equal((await read(asha)).budget, null);
+});

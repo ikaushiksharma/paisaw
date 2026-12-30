@@ -44,6 +44,8 @@ function group(expenses: Expense[], simplify = true): Group {
     currency: 'INR',
     simplify,
     ownerId: 'u',
+    defaultSplit: null,
+    budget: null,
     inviteCode: null,
     version: 1,
     members: ['a', 'b', 'c', 'd'].map((id) => ({

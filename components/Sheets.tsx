@@ -99,7 +99,10 @@ function useContent(sheet: string, { groups, group, user }: Omit<Props, 'sheet'>
   const me = group && findMe(group, user.id);
   if (group && me) {
     if (name === 'settings') {
-      return { title: 'Group settings', body: <GroupSettings group={group} groups={groups} me={me} /> };
+      return {
+        title: 'Group settings',
+        body: <GroupSettings group={group} groups={groups} me={me} userId={user.id} />,
+      };
     }
     if (name === 'import-into') {
       return { title: 'Import spreadsheet', body: <ImportInto group={group} user={user} /> };
