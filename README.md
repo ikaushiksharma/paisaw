@@ -28,7 +28,8 @@ try it with `npm run build && npm start`, which needs a database.
    its own address from Vercel.
 
 Logging in works on the main address only, not on preview deployments, and those use the same database as the
-live app unless you give them another `DATABASE_URL`.
+live app unless you give them another `DATABASE_URL`. A preview never migrates the database: that happens when
+the live site is deployed.
 
 ### Google login key
 
@@ -52,12 +53,6 @@ are off in development, like offline mode.
 
 They need no scheduled job or queue, so Vercel's free plan is enough: the sync that saves a change also sends
 them, after it has answered (`server/push.ts`).
-
-### Coming from the Clerk version
-
-People from before have no email in the database, so Google can't tell who they are. `npm run link-login` lists
-them, and `npm run link-login -- <id> <email>` links one. Do it before they sign in again, with the app
-stopped. Their groups are there after the next login.
 
 ## Where things are
 

@@ -14,7 +14,6 @@
     "start": "next start --port 4360",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env.local db/migrate.ts",
-    "link-login": "node --env-file-if-exists=.env.local scripts/link-login.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"lib/*.test.ts\" \"server/*.test.ts\"",
     "test:browser": "node --test \"browser/*.test.ts\"",
