@@ -54,6 +54,17 @@ are off in development, like offline mode.
 They need no scheduled job or queue, so Vercel's free plan is enough: the sync that saves a change also sends
 them, after it has answered (`server/push.ts`).
 
+### Usage statistics
+
+Both are optional, and the app works the same without them.
+
+- `NEXT_PUBLIC_GA_ID`: the measurement ID (`G-…`) of a Google Analytics property. Set it for **Production** only, or
+  your own testing is counted. Turn off **Enhanced measurement** for it in Google Analytics: it would send
+  addresses with invite codes in them. The admin dashboard does that by itself for projects it adds.
+- `STATS_TOKEN`: lets the admin dashboard read `/api/stats`, which has only counts (`server/stats.ts`).
+
+Google gets plain screen names and the names of changes from `client/usage.ts`, and nothing else from the app.
+
 ## Where things are
 
 | Folder         | What is in it                                                            |

@@ -7,6 +7,7 @@ import { RuleError } from '@/lib/split';
 import type { Group, User } from '@/lib/types';
 import { ApiError, callApi, explain } from './api';
 import { databaseName, type LocalDb, openLocal, type Pending, readLocal } from './local-db';
+import { count, eventOf } from './usage';
 
 /**
  * What the screens show is always the last copy from the server with the waiting changes applied on
@@ -149,6 +150,8 @@ export async function change(...inputs: OpInput[]): Promise<void> {
   await refresh();
   otherTabs?.postMessage('changed');
   void sync();
+  // Once for each kind of change, so that importing a file doesn't count as hundreds.
+  for (const event of new Set(ops.map(eventOf))) count(event);
 }
 
 /** Removes a change the server refused. */

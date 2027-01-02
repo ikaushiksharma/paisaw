@@ -2,9 +2,10 @@ import '@fontsource-variable/bricolage-grotesque/wght.css';
 import '@fontsource-variable/dm-sans/wght.css';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
-import type { ReactNode } from 'react';
+import { type ReactNode, Suspense } from 'react';
 import { Toaster } from 'sonner';
 import { ServiceWorker } from '@/components/ServiceWorker';
+import { Usage } from '@/components/Usage';
 import { APP_NAME, DESCRIPTION, TAGLINE } from '@/lib/brand';
 
 export const metadata: Metadata = {
@@ -48,6 +49,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           }}
         />
         <ServiceWorker />
+        <Suspense>
+          <Usage />
+        </Suspense>
       </body>
     </html>
   );
