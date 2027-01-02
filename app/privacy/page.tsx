@@ -24,7 +24,11 @@ const PARTS = [
   },
   {
     title: 'Other services',
-    text: 'Google confirms who you are when you sign in, and the app gets nothing else from your Google account. If you turn on notifications, they travel through your browser’s own service, such as Google’s for Chrome, encrypted so that only your device can read them. Exchange rates come from a public list, which is asked for by the server and not by your device. There are no ads and no trackers.',
+    text: 'Google confirms who you are when you sign in, and the app gets nothing else from your Google account. If you turn on notifications, they travel through your browser’s own service, such as Google’s for Chrome, encrypted so that only your device can read them. Exchange rates come from a public list, which is asked for by the server and not by your device. There are no ads.',
+  },
+  {
+    title: 'Usage statistics',
+    text: 'To see how much the app is used, Google Analytics counts which screens are opened and what is done on them, such as “an expense was added”. Google keeps an ID in a cookie for this, and sees your kind of device and roughly where you are. It is never sent names, amounts, groups or invite links. A browser that blocks trackers blocks this too, and the app works the same.',
   },
 ];
 
