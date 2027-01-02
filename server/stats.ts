@@ -1,6 +1,6 @@
-import { and, count, eq, gte, isNull, sql } from 'drizzle-orm';
+import { and, count, countDistinct, eq, gte, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { expenses, groups, users } from '../db/schema.ts';
+import { expenses, groups, sessions, users } from '../db/schema.ts';
 
 /** One line on the admin dashboard. `added` is how many of them are new, where the database knows. */
 type Stat = { label: string; total: number; added?: number };
@@ -19,19 +19,25 @@ export async function readStats(db: Db, days: number): Promise<Stat[]> {
       .from(expenses)
       .where(and(eq(expenses.kind, kind), eq(expenses.deleted, false)));
 
-  const [[people], [open], [spent], [paid]] = await Promise.all([
+  const [[people], [active], [open], [spent], [paid]] = await Promise.all([
     db
       .select({
         total: count(),
         added: sql<number>`count(*) filter (where ${gte(users.createdAt, since)})`.mapWith(Number),
       })
       .from(users),
+    // A login is marked as used at most once a day, which is close enough.
+    db
+      .select({ total: countDistinct(sessions.userId) })
+      .from(sessions)
+      .where(gte(sessions.updatedAt, since)),
     db.select({ total: count() }).from(groups).where(isNull(groups.deletedAt)),
     ofKind('expense'),
     ofKind('payment'),
   ]);
   return [
     { label: 'People', total: 0, ...people },
+    { label: 'Active people', total: 0, ...active },
     { label: 'Groups', total: 0, ...open },
     { label: 'Expenses', total: 0, ...spent },
     { label: 'Payments', total: 0, ...paid },

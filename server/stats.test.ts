@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { sql } from 'drizzle-orm';
 import { openLocalDb } from '../db/local.ts';
-import { users } from '../db/schema.ts';
+import { sessions, users } from '../db/schema.ts';
 import type { OpInput } from '../lib/ops.ts';
 import type { User } from '../lib/types.ts';
 import { readStats } from './stats.ts';
@@ -14,11 +14,26 @@ after(() => db.$client.close());
 
 const op = (input: OpInput) => ({ ...input, id: crypto.randomUUID(), at: new Date().toISOString() });
 
+const login = (id: string, userId: string, updatedAt: Date) => ({
+  id,
+  token: id,
+  userId,
+  expiresAt: new Date('2099-01-01'),
+  updatedAt,
+});
+
 test('counts what is there, and what is new', async () => {
   await db.insert(users).values([
     { ...asha, email: 'asha@example.com' },
     { id: 'user_old', name: 'Old', email: 'old@example.com', createdAt: new Date('2026-01-01') },
   ]);
+  await db
+    .insert(sessions)
+    .values([
+      login('phone', asha.id, new Date()),
+      login('laptop', asha.id, new Date()),
+      login('old', 'user_old', new Date('2026-01-01')),
+    ]);
   const [groupId, goneId] = [crypto.randomUUID(), crypto.randomUUID()];
   const [memberId, oldId, deletedId] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
   const group = { type: 'group.create', name: 'Goa', icon: '🏖️', currency: 'INR' } as const;
@@ -61,6 +76,7 @@ test('counts what is there, and what is new', async () => {
 
   assert.deepEqual(await readStats(db, 28), [
     { label: 'People', total: 2, added: 1 },
+    { label: 'Active people', total: 1 },
     { label: 'Groups', total: 1 },
     { label: 'Expenses', total: 2, added: 1 },
     { label: 'Payments', total: 0, added: 0 },
